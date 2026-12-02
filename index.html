@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCC101 Analytical Chemistry I — Virtual Lab & Practical Exam Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            lab: {
+              950: '#070b14',
+              900: '#0d1424',
+              850: '#111a2e',
+              800: '#16223b',
+              700: '#1e2f52',
+              accent: '#06b6d4',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              rose: '#f43f5e'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    .glass-panel {
+      background: rgba(17, 26, 46, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+    }
+    html:not(.dark) .glass-panel {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(14, 116, 144, 0.18);
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+    }
+    .meniscus-curve {
+      border-bottom: 3px solid rgba(255, 255, 255, 0.85);
+      border-radius: 50%;
+    }
+    @keyframes swirlLiquid {
+      0% { transform: rotate(0deg) skewX(0deg); }
+      25% { transform: rotate(-3deg) skewX(4deg); }
+      50% { transform: rotate(3deg) skewX(-4deg); }
+      75% { transform: rotate(-2deg) skewX(2deg); }
+      100% { transform: rotate(0deg) skewX(0deg); }
+    }
+    .animate-swirl {
+      animation: swirlLiquid 0.55s ease-in-out;
+    }
+    @keyframes dropFall {
+      0% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(38px) scale(0.7); opacity: 0; }
+    }
+    .drop-anim {
+      animation: dropFall 0.35s ease-in forwards;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-lab-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Top Navigation & Mode Bar -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-cyan-500/20 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/25">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.5L5.2 16.8A2.5 2.5 0 007.35 20.5h9.3a2.5 2.5 0 002.15-3.7L14 8.5V3" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base sm:text-lg tracking-tight bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
+              PCC101 Analytical Chemistry I
+            </h1>
+            <span class="hidden sm:inline-block text-[11px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+              VIRTUAL LAB
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Pharmacy Practical Simulator • Labs 2, 3, 4, 5, 6 & 7</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher & Utilities -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Practice vs Exam Toggle -->
+        <div class="flex p-1 rounded-xl bg-slate-200/80 dark:bg-lab-900 border border-slate-300 dark:border-slate-700/80">
+          <button id="btnModePractice" onclick="setAppMode('practice')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-cyan-600 text-white shadow">
+            Practice Mode
+          </button>
+          <button id="btnModeExam" onclick="setAppMode('exam')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-cyan-400">
+            Practical Exam Mode
+          </button>
+        </div>
+
+        <!-- Formula Reference Drawer Button -->
+        <button onclick="toggleFormulaModal(true)" class="p-2.5 rounded-xl bg-slate-200/80 dark:bg-lab-800 hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border border-slate-300 dark:border-slate-700 transition" title="PCC101 Formula Sheet">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-200/80 dark:bg-lab-800 hover:bg-cyan-500/20 text-slate-700 dark:text-amber-400 border border-slate-300 dark:border-slate-700 transition" title="Toggle Dark/Light Theme">
+          <svg id="themeIconSun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="themeIconMoon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Alert Banner (Replaces alert()) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Practical Exam Top Status Bar (Hidden in Practice Mode) -->
+  <div id="examBanner" class="hidden bg-gradient-to-r from-rose-950/90 via-slate-900 to-amber-950/90 border-b border-rose-500/40 text-white px-4 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="px-2.5 py-1 rounded-lg bg-rose-600 text-xs font-bold uppercase tracking-wider animate-pulse">Practical Exam Active</span>
+        <span class="text-xs sm:text-sm text-slate-200">Complete all 3 assigned stations, record calculations, and submit before time expires.</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="text-xs text-rose-300 font-mono">
+          Penalties: <span id="examPenaltyCount" class="font-bold text-white">0</span> (-<span id="examPenaltyPts">0</span> pts)
+        </div>
+        <div class="px-3 py-1 rounded-lg bg-black/50 border border-amber-500/40 font-mono text-sm font-bold text-amber-400" id="examTimerDisplay">
+          25:00
+        </div>
+        <button onclick="submitPracticalExam()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-lg transition">
+          Submit Exam
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 py-6">
+
+    <!-- Module Navigation Tabs (Practice Mode) -->
+    <nav id="practiceNav" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-6">
+      <button onclick="switchModule('mod1')" id="tab-mod1" class="mod-tab text-left p-3.5 rounded-2xl glass-panel border-2 border-cyan-500 transition-all">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400">LABS 2 & 4</span>
+          <span class="text-xs text-slate-400">Station 1</span>
+        </div>
+        <div class="font-bold text-sm sm:text-base">Solutions, Buffers & Le Chatelier</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">C₁V₁=C₂V₂, Henderson-Hasselbalch, pH Meter</div>
+      </button>
+
+      <button onclick="switchModule('mod2')" id="tab-mod2" class="mod-tab text-left p-3.5 rounded-2xl glass-panel border border-transparent hover:border-cyan-500/50 transition-all">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">LAB 3</span>
+          <span class="text-xs text-slate-400">Station 2</span>
+        </div>
+        <div class="font-bold text-sm sm:text-base">Spectrophotometer & Calibration</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">445 nm K₂Cr₂O₇, Blank, Slope & Unknown</div>
+      </button>
+
+      <button onclick="switchModule('mod3')" id="tab-mod3" class="mod-tab text-left p-3.5 rounded-2xl glass-panel border border-transparent hover:border-cyan-500/50 transition-all">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">LABS 5, 6 & 7</span>
+          <span class="text-xs text-slate-400">Station 3</span>
+        </div>
+        <div class="font-bold text-sm sm:text-base">Volumetric Titration Bench</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Acidity, Alkalinity, HCl, Zn/EDTA & Mean/SD</div>
+      </button>
+
+      <button onclick="switchModule('mod4')" id="tab-mod4" class="mod-tab text-left p-3.5 rounded-2xl glass-panel border border-transparent hover:border-cyan-500/50 transition-all">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-400">LAB 7 QUIZ</span>
+          <span class="text-xs text-slate-400">Station 4</span>
+        </div>
+        <div class="font-bold text-sm sm:text-base">Spotters, Standards & USP Assay</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">GHS Hazard Signs, 1°/2° Standards, Aspirin</div>
+      </button>
+    </nav>
+
+    <!-- Exam Station Navigation (Exam Mode Only) -->
+    <div id="examNav" class="hidden mb-6">
+      <div class="glass-panel rounded-2xl p-4 border border-rose-500/30 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-base text-rose-400">Assigned Practical Exam Sheet #<span id="examSheetId">104</span></h2>
+          <p class="text-xs text-slate-400">Switch between your 3 exam stations below. Procedural errors deduct points automatically.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchModule('mod1')" id="exam-tab-mod1" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-600 text-white">
+            Part 1: Buffer / Solution Prep
+          </button>
+          <button onclick="switchModule('mod3')" id="exam-tab-mod3" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+            Part 2: Unknown Titration Assay
+          </button>
+          <button onclick="switchModule('mod4')" id="exam-tab-mod4" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+            Part 3: Monograph & Spotters
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 1: LABS 2 & 4 - SOLUTION DILUTION & BUFFER PREP WORKBENCH      -->
+    <!-- ===================================================================== -->
+    <section id="section-mod1" class="module-section space-y-6">
+      <!-- Sub-tabs for Mod 1 -->
+      <div class="flex flex-wrap gap-2">
+        <button onclick="switchMod1Sub('partA')" id="btnMod1PartA" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-cyan-600 text-white shadow">
+          Part A: Solution Preparation & Dilution (Lab 2)
+        </button>
+        <button onclick="switchMod1Sub('partB')" id="btnMod1PartB" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-200 dark:bg-lab-800 text-slate-700 dark:text-slate-300">
+          Part B: Le Chatelier & Acetate Buffer Prep (Lab 4)
+        </button>
+      </div>
+
+      <!-- PART A: Solution Dilution & Stock Prep (Lab 2) -->
+      <div id="mod1-partA" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Assignment & Glassware Selection -->
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-5 space-y-5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs font-mono text-cyan-400 uppercase font-bold">Lab 2 • Quantitative Solution Preparation</span>
+              <h2 class="text-lg font-bold mt-0.5" id="solTaskTitle">Prepare 100 mL of 0.05 M EDTA from 0.5 M Stock</h2>
+            </div>
+            <button onclick="generateSolutionTask()" class="practice-only px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-lab-800 hover:bg-cyan-500/20 text-xs font-semibold text-cyan-500 border border-cyan-500/30 transition">
+              New Problem ↻
+            </button>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-200/70 dark:bg-lab-900/90 border border-slate-300 dark:border-slate-700/80 text-sm space-y-1.5" id="solTaskDetails">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Step 1: Calculation Input -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">
+              Step 1: Calculate Stock Volume (V₁) Required (in mL)
+            </label>
+            <div class="flex flex-wrap items-center gap-3">
+              <input type="number" step="0.01" id="solCalcInput" placeholder="e.g. 10.0" class="w-40 px-3.5 py-2 rounded-xl bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700 font-mono text-sm focus:outline-none focus:border-cyan-500" />
+              <span class="text-xs font-mono text-slate-400">mL of Stock Solution</span>
+              <button onclick="showSolHint()" class="practice-only text-xs text-amber-400 hover:underline font-medium">Need Formula Hint?</button>
+            </div>
+            <p id="solHintBox" class="hidden text-xs font-mono p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300"></p>
+          </div>
+
+          <!-- Step 2: Glassware Selection -->
+          <div class="space-y-3">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">
+              Step 2: Select Accurate Glassware (Analytical Precision Required)
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <span class="text-xs text-slate-400 block mb-1.5">A. Transfer Tool (for V₁):</span>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button onclick="selectSolGlass('transfer', 'pipette')" id="glass-t-pipette" class="glass-btn-t p-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-medium hover:border-cyan-500 transition">
+                    Bulb / Grad. Pipette
+                  </button>
+                  <button onclick="selectSolGlass('transfer', 'cylinder')" id="glass-t-cylinder" class="glass-btn-t p-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-medium hover:border-cyan-500 transition">
+                    Measuring Cylinder
+                  </button>
+                  <button onclick="selectSolGlass('transfer', 'beaker')" id="glass-t-beaker" class="glass-btn-t p-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-medium hover:border-cyan-500 transition">
+                    Graduated Beaker
+                  </button>
+                </div>
+              </div>
+              <div>
+                <span class="text-xs text-slate-400 block mb-1.5">B. Preparation Vessel (for V₂):</span>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button onclick="selectSolGlass('vessel', 'volumetric')" id="glass-v-volumetric" class="glass-btn-v p-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-medium hover:border-cyan-500 transition">
+                    Volumetric Flask
+                  </button>
+                  <button onclick="selectSolGlass('vessel', 'conical')" id="glass-v-conical" class="glass-btn-v p-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-medium hover:border-cyan-500 transition">
+                    Conical Flask
+                  </button>
+                  <button onclick="selectSolGlass('vessel', 'beaker')" id="glass-v-beaker" class="glass-btn-v p-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-medium hover:border-cyan-500 transition">
+                    250 mL Beaker
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Bench Execution Buttons -->
+          <div class="pt-2 flex flex-wrap gap-2.5">
+            <button onclick="executeSolStep('transfer')" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow transition">
+              1. Transfer Calculated Stock
+            </button>
+            <button onclick="executeSolStep('dilute')" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs sm:text-sm font-bold shadow transition">
+              2. Dilute to Meniscus Mark
+            </button>
+            <button onclick="executeSolStep('mix')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow transition">
+              3. Stopper & Invert to Mix
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Visual Volumetric Flask Simulation -->
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-5 flex flex-col items-center justify-between">
+          <div class="w-full flex items-center justify-between">
+            <span class="text-xs font-mono text-slate-400">BENCH VISUALIZER</span>
+            <span id="solPrepStatusBadge" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-300">Empty Vessel</span>
+          </div>
+
+          <!-- SVG Volumetric Flask -->
+          <div class="my-4 relative flex flex-col items-center">
+            <svg id="volFlaskSvg" width="180" height="260" viewBox="0 0 180 260" class="overflow-visible">
+              <defs>
+                <clipPath id="flaskClip">
+                  <path d="M76,30 L104,30 L104,115 L155,215 Q162,235 140,240 L40,240 Q18,235 25,215 L76,115 Z" />
+                </clipPath>
+              </defs>
+              <!-- Stopper -->
+              <rect id="flaskStopper" x="78" y="10" width="24" height="20" rx="4" fill="#94a3b8" class="opacity-0 transition-opacity duration-300" />
+              <!-- Liquid fill -->
+              <g clip-path="url(#flaskClip)">
+                <rect id="flaskLiquidRect" x="15" y="245" width="150" height="0" fill="#06b6d4" fill-opacity="0.55" class="transition-all duration-700" />
+              </g>
+              <!-- Calibration Mark on Neck -->
+              <line x1="72" y1="75" x2="108" y2="75" stroke="#f43f5e" stroke-width="2" stroke-dasharray="3,2" />
+              <text x="114" y="79" fill="#f43f5e" font-size="10" font-family="JetBrains Mono" font-weight="bold">100 mL Mark</text>
+              <!-- Glass Outline -->
+              <path d="M76,30 L104,30 L104,115 L155,215 Q162,235 140,240 L40,240 Q18,235 25,215 L76,115 Z" fill="none" stroke="#94a3b8" stroke-width="3" />
+              <ellipse cx="90" cy="30" rx="16" ry="4" fill="none" stroke="#94a3b8" stroke-width="2.5" />
+              <text x="90" y="195" text-anchor="middle" fill="#cbd5e1" font-size="12" font-family="JetBrains Mono" font-weight="bold">TC 100 mL</text>
+              <text x="90" y="210" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">Class A ±0.08</text>
+            </svg>
+          </div>
+
+          <div id="solFeedbackBox" class="w-full p-3.5 rounded-xl bg-slate-200/70 dark:bg-lab-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300">
+            Select your transfer pipette and volumetric flask, enter V₁, and follow steps 1 → 2 → 3.
+          </div>
+        </div>
+      </div>
+
+      <!-- PART B: Le Chatelier & Buffer Preparation (Lab 4) -->
+      <div id="mod1-partB" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Le Chatelier Chromate/Dichromate Equilibrium -->
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <span class="text-xs font-mono text-amber-400 uppercase font-bold">Lab 4 • Part 1: Le Chatelier's Principle</span>
+            <h3 class="text-lg font-bold mt-0.5">Chromate / Dichromate Equilibrium</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Observe how adding H⁺ (acid) or OH⁻ (alkali) shifts equilibrium in 5 mL of 1M K₂CrO₄.
+            </p>
+          </div>
+
+          <!-- Dynamic Equation Box -->
+          <div class="p-3 rounded-xl bg-slate-200/80 dark:bg-lab-900 border border-slate-300 dark:border-slate-700 text-center font-mono text-xs sm:text-sm">
+            <span class="px-2 py-0.5 rounded bg-yellow-400/20 text-yellow-400 font-bold">2 CrO₄²⁻ (Yellow)</span>
+            + 2 H⁺ ⇌
+            <span class="px-2 py-0.5 rounded bg-orange-500/20 text-orange-400 font-bold">Cr₂O₇²⁻ (Orange)</span>
+            + H₂O
+          </div>
+
+          <!-- Visual Test Tube -->
+          <div class="flex items-center justify-around py-2">
+            <div class="relative flex flex-col items-center">
+              <div class="w-16 h-48 rounded-b-full border-2 border-slate-400/80 relative overflow-hidden bg-slate-900/30 flex items-end">
+                <div id="leChatTubeLiquid" class="w-full transition-all duration-700" style="height: 55%; background-color: #facc15;"></div>
+              </div>
+              <span class="text-[11px] font-mono text-slate-400 mt-2" id="leChatVolLabel">5.0 mL (1M K₂CrO₄)</span>
+            </div>
+
+            <div class="space-y-2.5 max-w-[200px]">
+              <button onclick="applyLeChatelier('acid')" class="w-full px-3 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold shadow transition flex items-center justify-between">
+                <span>+ Add 2 mL H₂SO₄</span>
+                <span class="font-mono text-[10px] bg-black/25 px-1.5 py-0.5 rounded">↑ [H⁺]</span>
+              </button>
+              <button onclick="applyLeChatelier('base')" class="w-full px-3 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-slate-950 text-xs font-bold shadow transition flex items-center justify-between">
+                <span>+ Add 4 mL NaOH</span>
+                <span class="font-mono text-[10px] bg-black/15 px-1.5 py-0.5 rounded">↓ [H⁺]</span>
+              </button>
+              <button onclick="applyLeChatelier('reset')" class="w-full px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-lab-800 text-xs font-semibold text-slate-500 dark:text-slate-300">
+                Reset Tube
+              </button>
+            </div>
+          </div>
+
+          <div id="leChatExplanation" class="p-3 rounded-xl bg-yellow-500/10 border border-yellow-500/30 text-xs text-slate-700 dark:text-slate-200">
+            <strong>Initial State:</strong> Aqueous K₂CrO₄ contains predominantly yellow chromate ions (CrO₄²⁻).
+          </div>
+        </div>
+
+        <!-- Right: Henderson-Hasselbalch Buffer Preparation & pH Meter -->
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs font-mono text-cyan-400 uppercase font-bold">Lab 4 • Part 2: Buffer Preparation</span>
+              <h3 class="text-lg font-bold mt-0.5" id="bufTaskTitle">Prepare 20 mL Acetate Buffer at pH 5.7</h3>
+            </div>
+            <button onclick="generateBufferTask()" class="practice-only px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-lab-800 hover:bg-cyan-500/20 text-xs font-semibold text-cyan-500 border border-cyan-500/30 transition">
+              New Target pH ↻
+            </button>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-200/70 dark:bg-lab-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm space-y-1">
+            <p><strong>Supplied Stocks:</strong> <span class="font-mono text-cyan-400">0.2 M Acetic Acid (CH₃COOH, pKa = 4.7)</span> and <span class="font-mono text-emerald-400">0.2 M Sodium Acetate (CH₃COONa)</span>.</p>
+            <p class="font-mono text-xs text-slate-400">Henderson Equation: pH = pKa + log([Salt] / [Acid])</p>
+          </div>
+
+          <!-- Volume Inputs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-3.5 rounded-xl bg-slate-200/50 dark:bg-lab-900/60 border border-slate-300 dark:border-slate-700/80">
+              <label class="block text-xs font-bold text-emerald-400 mb-1">Volume of 0.2 M Sodium Acetate (Salt)</label>
+              <div class="flex items-center gap-2">
+                <input type="number" step="0.01" id="bufSaltInput" placeholder="e.g. 18.18" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700 font-mono text-sm" />
+                <span class="text-xs font-mono text-slate-400">mL</span>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-200/50 dark:bg-lab-900/60 border border-slate-300 dark:border-slate-700/80">
+              <label class="block text-xs font-bold text-cyan-400 mb-1">Volume of 0.2 M Acetic Acid (Acid)</label>
+              <div class="flex items-center gap-2">
+                <input type="number" step="0.01" id="bufAcidInput" placeholder="e.g. 1.82" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700 font-mono text-sm" />
+                <span class="text-xs font-mono text-slate-400">mL</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dispensing Tool & pH Meter Bench -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center pt-1">
+            <div class="sm:col-span-6 space-y-2.5">
+              <label class="block text-xs font-bold uppercase text-slate-400">Dispensing Glassware:</label>
+              <div class="flex gap-2">
+                <button onclick="selectBufGlass('burette')" id="buf-g-burette" class="flex-1 py-2 px-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:border-cyan-500">
+                  Burette (Accurate)
+                </button>
+                <button onclick="selectBufGlass('cylinder')" id="buf-g-cylinder" class="flex-1 py-2 px-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:border-cyan-500">
+                  Measuring Cylinder
+                </button>
+              </div>
+              <button onclick="mixAndMeasureBuffer()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs sm:text-sm font-bold shadow-lg transition">
+                Dispense into Beaker & Measure with pH Meter
+              </button>
+              <button onclick="showBufferHint()" class="practice-only text-xs text-amber-400 hover:underline">Show Henderson-Hasselbalch Calculation Hint</button>
+            </div>
+
+            <!-- Digital Hanna-style pH Meter -->
+            <div class="sm:col-span-6 p-4 rounded-2xl bg-slate-900 border-2 border-slate-700 shadow-inner flex flex-col justify-between">
+              <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-2">
+                <span class="font-bold text-cyan-400">HANNA pH 211 METER</span>
+                <span>ATC 25.0°C</span>
+              </div>
+              <div class="bg-[#1b2e26] border border-emerald-500/30 rounded-xl p-3 text-right font-mono">
+                <div class="text-[10px] text-emerald-400/70 uppercase">Measured pH</div>
+                <div id="phMeterReading" class="text-3xl font-bold text-emerald-400 tracking-wider">7.000</div>
+              </div>
+              <div id="bufResultMessage" class="mt-2 text-[11px] text-slate-300 leading-relaxed">
+                Electrode in distilled water rinse. Dispense buffer components to measure pH.
+              </div>
+            </div>
+          </div>
+          <div id="bufHintBox" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs font-mono text-amber-300"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 2: LAB 3 - SPECTROPHOTOMETER & CALIBRATION CURVE               -->
+    <!-- ===================================================================== -->
+    <section id="section-mod2" class="module-section hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Standard Preparation & Spectrophotometer Controls -->
+        <div class="lg:col-span-6 glass-panel rounded-2xl p-5 space-y-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-xs font-mono text-amber-400 uppercase font-bold">Lab 3 • Beer-Lambert Calibration Curve</span>
+              <h2 class="text-lg font-bold mt-0.5">K₂Cr₂O₇ Spectrophotometry (λ = 445 nm)</h2>
+            </div>
+            <button onclick="resetSpecLab()" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-lab-800 text-xs font-semibold text-amber-400 border border-amber-500/30">
+              New Unknown ↻
+            </button>
+          </div>
+
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Prepare 5 standards (100 mL each) from <strong>5.0 M Stock K₂Cr₂O₇</strong> diluted with <strong>dilute H₂SO₄</strong>. Blank the spectrophotometer at <strong>445 nm</strong> with dilute H₂SO₄ before reading samples.
+          </p>
+
+          <!-- Interactive Spectrophotometer Device -->
+          <div class="p-4 rounded-2xl bg-slate-900 border border-slate-700 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-slate-300">UV-VIS SPECTROPHOTOMETER</span>
+              <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 font-mono text-xs font-bold">λ = 445 nm</span>
+            </div>
+
+            <!-- Digital LCD -->
+            <div class="grid grid-cols-2 gap-3 bg-[#10221c] border border-emerald-500/30 rounded-xl p-3 font-mono">
+              <div>
+                <div class="text-[10px] text-emerald-400/70">ABSORBANCE (A)</div>
+                <div id="specAbsDisplay" class="text-2xl sm:text-3xl font-bold text-emerald-400">---</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] text-emerald-400/70">STATUS / CUVETTE</div>
+                <div id="specCuvetteStatus" class="text-xs font-bold text-amber-400 mt-1">NOT BLANKED</div>
+                <button onclick="blankSpectrophotometer()" class="mt-1.5 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition">
+                  Insert Blank & Zero (0.000)
+                </button>
+              </div>
+            </div>
+
+            <!-- Cuvette Rack Buttons -->
+            <div>
+              <span class="text-[11px] font-mono text-slate-400 block mb-1.5">Click a Cuvette to Insert & Measure Absorbance:</span>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                <button onclick="measureCuvette(0.05)" class="p-2 rounded-lg bg-orange-500/20 hover:bg-orange-500/40 border border-orange-500/40 text-center transition">
+                  <div class="w-3 h-5 mx-auto rounded-b bg-orange-400/40 mb-1"></div>
+                  <div class="text-[11px] font-mono font-bold text-orange-300">0.05 M</div>
+                </button>
+                <button onclick="measureCuvette(0.10)" class="p-2 rounded-lg bg-orange-500/25 hover:bg-orange-500/45 border border-orange-500/50 text-center transition">
+                  <div class="w-3 h-5 mx-auto rounded-b bg-orange-400/60 mb-1"></div>
+                  <div class="text-[11px] font-mono font-bold text-orange-300">0.10 M</div>
+                </button>
+                <button onclick="measureCuvette(0.15)" class="p-2 rounded-lg bg-orange-500/30 hover:bg-orange-500/50 border border-orange-500/60 text-center transition">
+                  <div class="w-3 h-5 mx-auto rounded-b bg-orange-500/75 mb-1"></div>
+                  <div class="text-[11px] font-mono font-bold text-orange-300">0.15 M</div>
+                </button>
+                <button onclick="measureCuvette(0.20)" class="p-2 rounded-lg bg-orange-500/35 hover:bg-orange-500/55 border border-orange-500/70 text-center transition">
+                  <div class="w-3 h-5 mx-auto rounded-b bg-orange-500/90 mb-1"></div>
+                  <div class="text-[11px] font-mono font-bold text-orange-300">0.20 M</div>
+                </button>
+                <button onclick="measureCuvette(0.25)" class="p-2 rounded-lg bg-orange-500/40 hover:bg-orange-500/60 border border-orange-500/80 text-center transition">
+                  <div class="w-3 h-5 mx-auto rounded-b bg-orange-600 mb-1"></div>
+                  <div class="text-[11px] font-mono font-bold text-orange-300">0.25 M</div>
+                </button>
+                <button onclick="measureCuvette('unknown')" class="p-2 rounded-lg bg-cyan-500/25 hover:bg-cyan-500/45 border border-cyan-400 text-center transition">
+                  <div class="w-3 h-5 mx-auto rounded-b bg-cyan-400 mb-1"></div>
+                  <div class="text-[11px] font-mono font-bold text-cyan-300">UNKNOWN</div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Table with Stock Volume Check -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs font-mono border-collapse">
+              <thead>
+                <tr class="border-b border-slate-300 dark:border-slate-700 text-slate-400">
+                  <th class="py-2 text-left">Std Conc (M)</th>
+                  <th class="py-2 text-left">5M Stock V₁ (mL)</th>
+                  <th class="py-2 text-right">Absorbance (445 nm)</th>
+                </tr>
+              </thead>
+              <tbody id="specTableBody" class="divide-y divide-slate-200 dark:divide-slate-800">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right: Live Calibration Curve & Linear Equation Grading -->
+        <div class="lg:col-span-6 glass-panel rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-bold text-base">Calibration Curve (Absorbance vs. Conc.)</h3>
+              <span class="text-xs font-mono text-slate-400">Y = mX + b</span>
+            </div>
+            <!-- Canvas Plot -->
+            <div class="w-full bg-white dark:bg-lab-950 rounded-xl border border-slate-300 dark:border-slate-700 p-2">
+              <canvas id="calibCanvas" class="w-full h-60 block"></canvas>
+            </div>
+          </div>
+
+          <!-- Student Straight Line & Unknown Calculations -->
+          <div class="space-y-3 pt-1">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-400">Determine Equation of Straight Line & Unknown</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-mono text-slate-400 mb-1">Slope (m = ΔY / ΔX)</label>
+                <input type="number" step="0.01" id="specSlopeInput" placeholder="e.g. 3.45" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700 font-mono text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-mono text-slate-400 mb-1">Y-Intercept (b)</label>
+                <input type="number" step="0.001" id="specInterceptInput" placeholder="e.g. 0.005" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700 font-mono text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-mono text-cyan-400 font-bold mb-1">Unknown Conc. (M)</label>
+                <input type="number" step="0.001" id="specUnknownInput" placeholder="e.g. 0.135" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-lab-950 border border-cyan-500/60 font-mono text-sm" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button onclick="gradeCalibrationCurve()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow transition">
+                Verify Curve & Unknown Conc.
+              </button>
+              <span id="specGradeResult" class="text-xs font-mono text-slate-300"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 3: LABS 5, 6 & 7 - VOLUMETRIC TITRATION BENCH & MEAN/SD        -->
+    <!-- ===================================================================== -->
+    <section id="section-mod3" class="module-section hidden space-y-6">
+      <!-- Titration Experiment Selector -->
+      <div id="titrationSelectorBar" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <button onclick="loadTitration('acidity')" id="tit-btn-acidity" class="tit-select-btn p-3 rounded-xl glass-panel border-2 border-cyan-500 text-left transition">
+          <div class="text-[10px] font-mono text-cyan-400 font-bold">LAB 5 • ACID-BASE 1</div>
+          <div class="font-bold text-sm">Water Total Acidity</div>
+          <div class="text-[11px] text-slate-400">0.1N NaOH • Ph.Ph • ppm CaCO₃</div>
+        </button>
+        <button onclick="loadTitration('alkalinity')" id="tit-btn-alkalinity" class="tit-select-btn p-3 rounded-xl glass-panel border border-transparent text-left transition">
+          <div class="text-[10px] font-mono text-amber-400 font-bold">LAB 5 • ACID-BASE 1</div>
+          <div class="font-bold text-sm">Water Alkalinity</div>
+          <div class="text-[11px] text-slate-400">0.1N HCl • M.O. • ppm CaCO₃</div>
+        </button>
+        <button onclick="loadTitration('hcl')" id="tit-btn-hcl" class="tit-select-btn p-3 rounded-xl glass-panel border border-transparent text-left transition">
+          <div class="text-[10px] font-mono text-rose-400 font-bold">LAB 6 • ACID-BASE 2</div>
+          <div class="font-bold text-sm">Determination of HCl</div>
+          <div class="text-[11px] text-slate-400">0.1N NaOH • Ph.Ph • g/L & g%</div>
+        </button>
+        <button onclick="loadTitration('zinc')" id="tit-btn-zinc" class="tit-select-btn p-3 rounded-xl glass-panel border border-transparent text-left transition">
+          <div class="text-[10px] font-mono text-emerald-400 font-bold">LAB 7 & 2 • COMPLEXOMETRY</div>
+          <div class="font-bold text-sm">Assay of ZnSO₄·7H₂O</div>
+          <div class="text-[11px] text-slate-400">0.01M EDTA • Buffer pH 10 • EBT</div>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Burette & Conical Flask Interactive Stand -->
+        <div class="lg:col-span-6 glass-panel rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="titTitle" class="font-bold text-lg">Water Total Acidity Determination</h3>
+              <p id="titSubtitle" class="text-xs text-slate-400">Titrate 10 mL sample against standard 0.1 N NaOH using Phenolphthalein</p>
+            </div>
+            <!-- Secondary Standard Bottle Label -->
+            <div class="px-3 py-1.5 rounded-xl bg-amber-950/80 border border-amber-500/50 text-right font-mono">
+              <div id="titBottleName" class="text-[11px] font-bold text-amber-300">0.1 N NaOH (2° Std)</div>
+              <div class="text-xs font-extrabold text-white">f = <span id="titFactorDisplay">0.98</span></div>
+            </div>
+          </div>
+
+          <!-- Sample Preparation Steps Checklist -->
+          <div class="p-3 rounded-xl bg-slate-200/70 dark:bg-lab-900 border border-slate-300 dark:border-slate-700 space-y-2">
+            <div class="text-[11px] font-bold uppercase text-slate-400">Step 1: Prepare Conical Flask (Order Matters!)</div>
+            <div class="flex flex-wrap gap-2" id="titPrepButtons">
+              <!-- Populated dynamically per titration -->
+            </div>
+          </div>
+
+          <!-- Visual Burette + Meniscus Zoom + Flask -->
+          <div class="grid grid-cols-12 gap-3 items-center py-2 bg-slate-900/50 rounded-2xl p-3 border border-slate-800">
+            <!-- Burette Column -->
+            <div class="col-span-5 flex flex-col items-center">
+              <div class="text-[10px] font-mono text-slate-400 mb-1">50 mL BURETTE</div>
+              <div class="relative w-10 h-60 bg-slate-800/80 border-x-2 border-slate-400 rounded-t flex flex-col justify-between py-1 overflow-hidden">
+                <!-- Graduation marks -->
+                <div class="w-full flex justify-between px-1 text-[8px] font-mono text-slate-400 z-10"><span>0</span><span>—</span></div>
+                <div class="w-full flex justify-between px-1 text-[8px] font-mono text-slate-400 z-10"><span>10</span><span>—</span></div>
+                <div class="w-full flex justify-between px-1 text-[8px] font-mono text-slate-400 z-10"><span>20</span><span>—</span></div>
+                <div class="w-full flex justify-between px-1 text-[8px] font-mono text-slate-400 z-10"><span>30</span><span>—</span></div>
+                <div class="w-full flex justify-between px-1 text-[8px] font-mono text-slate-400 z-10"><span>40</span><span>—</span></div>
+                <div class="w-full flex justify-between px-1 text-[8px] font-mono text-slate-400 z-10"><span>50</span><span>—</span></div>
+                <!-- Liquid in Burette -->
+                <div id="buretteLiquid" class="absolute bottom-0 left-0 right-0 bg-cyan-400/45 transition-all duration-150" style="height: 100%;">
+                  <div class="w-full h-1.5 meniscus-curve"></div>
+                </div>
+              </div>
+              <!-- Stopcock & Tip -->
+              <div class="w-12 h-3 bg-rose-600 rounded-full my-0.5 flex items-center justify-center shadow">
+                <div class="w-3 h-4 bg-slate-300 rounded-sm"></div>
+              </div>
+              <div class="w-1.5 h-6 bg-slate-400/80 rounded-b relative">
+                <div id="fallingDrop" class="hidden w-2 h-2.5 rounded-full bg-cyan-300 absolute left-0 top-5"></div>
+              </div>
+            </div>
+
+            <!-- Zoomed Meniscus & Conical Flask Column -->
+            <div class="col-span-7 flex flex-col items-center justify-between space-y-3">
+              <!-- Zoomed Meniscus Reader -->
+              <div class="w-full p-2.5 rounded-xl bg-slate-950 border border-cyan-500/40 flex items-center justify-between">
+                <div>
+                  <div class="text-[10px] font-mono text-cyan-400">MENISCUS READING</div>
+                  <div class="text-xl font-mono font-bold text-white"><span id="buretteReadingText">0.00</span> mL</div>
+                </div>
+                <div class="text-right text-[10px] font-mono text-slate-400">
+                  <div>Initial: 0.00 mL</div>
+                  <div id="titEndPointHint" class="text-amber-400">Target: Faint Pink</div>
+                </div>
+              </div>
+
+              <!-- Conical Flask SVG -->
+              <div id="flaskWrapper" class="relative flex flex-col items-center">
+                <svg width="140" height="155" viewBox="0 0 140 155">
+                  <defs>
+                    <clipPath id="conicalClip">
+                      <path d="M55,15 L85,15 L85,50 L125,130 Q130,143 115,145 L25,145 Q10,143 15,130 L55,50 Z" />
+                    </clipPath>
+                  </defs>
+                  <g clip-path="url(#conicalClip)">
+                    <rect id="conicalLiquid" x="10" y="95" width="120" height="55" fill="#e2e8f0" fill-opacity="0.25" class="transition-colors duration-300" />
+                  </g>
+                  <path d="M55,15 L85,15 L85,50 L125,130 Q130,143 115,145 L25,145 Q10,143 15,130 L55,50 Z" fill="none" stroke="#94a3b8" stroke-width="2.5" />
+                  <ellipse cx="70" cy="15" rx="16" ry="3.5" fill="none" stroke="#94a3b8" stroke-width="2" />
+                </svg>
+                <span id="flaskColorLabel" class="text-[11px] font-mono text-slate-300 mt-1">Empty Conical Flask</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Titration Dispense Controls -->
+          <div class="grid grid-cols-4 gap-2">
+            <button onclick="dispenseTitrant(1.0)" class="py-2.5 px-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-mono text-xs font-bold shadow transition">
+              +1.00 mL
+            </button>
+            <button onclick="dispenseTitrant(0.1)" class="py-2.5 px-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-mono text-xs font-bold shadow transition">
+              +0.10 mL
+            </button>
+            <button onclick="dispenseTitrant(0.05)" class="py-2.5 px-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-mono text-xs font-bold shadow transition">
+              +1 Drop (0.05)
+            </button>
+            <button onclick="swirlFlask()" class="py-2.5 px-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold shadow transition">
+              Swirl Flask
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="recordReplicateRun()" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition">
+              Record End Point Reading (Trial #<span id="trialCounter">1</span>)
+            </button>
+            <button onclick="resetCurrentTitration(false)" class="py-2.5 px-3 rounded-xl bg-slate-200 dark:bg-lab-800 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Refill Burette / Next Trial
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Analytical Calculation Sheet & Lab 2 Mean/SD Table -->
+        <div class="lg:col-span-6 glass-panel rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-mono text-emerald-400 uppercase font-bold">Quantitative Assay & Statistics</span>
+              <h3 class="text-lg font-bold">Lab Report & Calculation Sheet</h3>
+            </div>
+            <button onclick="loadTitration(currentTitType, true)" class="practice-only px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-lab-800 text-xs font-semibold text-cyan-400 border border-cyan-500/30">
+              New Unknown Sample ↻
+            </button>
+          </div>
+
+          <!-- Recorded Trials Table (Supports Lab 2 Triplicate Mean & SD) -->
+          <div class="p-3 rounded-xl bg-slate-200/60 dark:bg-lab-900 border border-slate-300 dark:border-slate-700">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-400 uppercase">Recorded Titration Trials (Lab 2 Replicates)</span>
+              <button onclick="clearReplicates()" class="text-[11px] text-rose-400 hover:underline">Clear Trials</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center font-mono text-xs" id="replicateSlots">
+              <div class="p-2 rounded-lg bg-white/60 dark:bg-lab-950 border border-slate-300 dark:border-slate-800">Trial 1: --</div>
+              <div class="p-2 rounded-lg bg-white/60 dark:bg-lab-950 border border-slate-300 dark:border-slate-800">Trial 2: --</div>
+              <div class="p-2 rounded-lg bg-white/60 dark:bg-lab-950 border border-slate-300 dark:border-slate-800">Trial 3: --</div>
+            </div>
+          </div>
+
+          <!-- Formula Display for Active Titration -->
+          <div id="titFormulaCard" class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-xs font-mono text-cyan-300 space-y-1">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Student Calculation Inputs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-mono text-slate-400 mb-1">1. End Point Volume (mLs)</label>
+              <input type="number" step="0.01" id="calcTitVol" placeholder="e.g. 12.40" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700 font-mono text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-mono text-slate-400 mb-1">2. Corrected Volume (mLs × f)</label>
+              <input type="number" step="0.001" id="calcCorrVol" placeholder="mLs × f" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700 font-mono text-sm" />
+            </div>
+            <div>
+              <label id="calcAmountLabel" class="block text-[11px] font-mono text-slate-400 mb-1">3. Amount in 10 mL Sample (g)</label>
+              <input type="number" step="0.0001" id="calcAmountInput" placeholder="mLs × f × F" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700 font-mono text-sm" />
+            </div>
+            <div>
+              <label id="calcFinalConcLabel" class="block text-[11px] font-mono text-emerald-400 font-bold mb-1">4. Final Concentration (ppm)</label>
+              <input type="number" step="0.01" id="calcFinalConcInput" placeholder="Final Result" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-lab-950 border border-emerald-500/60 font-mono text-sm" />
+            </div>
+          </div>
+
+          <!-- Optional Mean & SD Drill (Lab 2) -->
+          <div class="pt-2 border-t border-slate-300 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-purple-400">Lab 2 Statistics Check (From 3 Trials Above):</span>
+              <span class="text-[10px] font-mono text-slate-400">SD = √[ Σ(x - x̄)² / (n - 1) ]</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[10px] font-mono text-slate-400 mb-1">Mean (x̄) of Trials (mL)</label>
+                <input type="number" step="0.01" id="calcMeanInput" placeholder="Optional if < 2 trials" class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700 font-mono text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono text-slate-400 mb-1">Standard Deviation (SD)</label>
+                <input type="number" step="0.001" id="calcSdInput" placeholder="Optional if < 2 trials" class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700 font-mono text-xs" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button onclick="gradeTitrationSheet()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs sm:text-sm font-bold shadow-lg transition">
+              Grade Lab Report
+            </button>
+            <div id="titGradeFeedback" class="text-xs font-mono text-slate-300"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 4: SPOTTERS, STANDARDS & USP MONOGRAPH QUIZ (LAB 7 FORMATIVE)  -->
+    <!-- ===================================================================== -->
+    <section id="section-mod4" class="module-section hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: GHS Hazard Pictograms & Primary/Secondary Standards Spotters -->
+        <div class="lg:col-span-6 glass-panel rounded-2xl p-5 space-y-4">
+          <div>
+            <span class="text-xs font-mono text-purple-400 uppercase font-bold">Lab 7 Formative Exam • Practical Spotters</span>
+            <h3 class="text-lg font-bold mt-0.5">GHS Safety Pictograms & Standard Classification</h3>
+          </div>
+
+          <!-- GHS Pictogram Spotters -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <!-- Skull & Crossbones -->
+            <div class="p-3 rounded-xl bg-white dark:bg-lab-900 border border-slate-300 dark:border-slate-700 flex flex-col items-center text-center space-y-2">
+              <svg width="68" height="68" viewBox="0 0 100 100">
+                <polygon points="50,5 95,50 50,95 5,50" fill="#ffffff" stroke="#ef4444" stroke-width="7"/>
+                <circle cx="50" cy="40" r="13" fill="#0f172a"/>
+                <rect x="44" y="49" width="12" height="8" rx="2" fill="#0f172a"/>
+                <circle cx="45" cy="40" r="3" fill="#ffffff"/>
+                <circle cx="55" cy="40" r="3" fill="#ffffff"/>
+                <line x1="30" y1="68" x2="70" y2="56" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+                <line x1="30" y1="56" x2="70" y2="68" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+              </svg>
+              <select id="ghs-q1" class="w-full p-1.5 rounded-lg bg-slate-100 dark:bg-lab-950 border border-slate-300 dark:border-slate-700 text-xs font-semibold">
+                <option value="">Select Meaning...</option>
+                <option value="acute">Acute Toxicity (Fatal/Toxic)</option>
+                <option value="health">Serious Health Hazard</option>
+                <option value="env">Hazardous to Environment</option>
+                <option value="corr">Corrosive</option>
+              </select>
+            </div>
+
+            <!-- Health Hazard Silhouette -->
+            <div class="p-3 rounded-xl bg-white dark:bg-lab-900 border border-slate-300 dark:border-slate-700 flex flex-col items-center text-center space-y-2">
+              <svg width="68" height="68" viewBox="0 0 100 100">
+                <polygon points="50,5 95,50 50,95 5,50" fill="#ffffff" stroke="#ef4444" stroke-width="7"/>
+                <circle cx="50" cy="31" r="8" fill="#0f172a"/>
+                <path d="M35,68 Q35,44 50,44 Q65,44 65,68 Z" fill="#0f172a"/>
+                <polygon points="50,46 53,53 60,53 54,57 56,64 50,60 44,64 46,57 40,53 47,53" fill="#ffffff"/>
+              </svg>
+              <select id="ghs-q2" class="w-full p-1.5 rounded-lg bg-slate-100 dark:bg-lab-950 border border-slate-300 dark:border-slate-700 text-xs font-semibold">
+                <option value="">Select Meaning...</option>
+                <option value="acute">Acute Toxicity (Fatal/Toxic)</option>
+                <option value="health">Serious Health Hazard</option>
+                <option value="env">Hazardous to Environment</option>
+                <option value="corr">Corrosive</option>
+              </select>
+            </div>
+
+            <!-- Environmental Hazard -->
+            <div class="p-3 rounded-xl bg-white dark:bg-lab-900 border border-slate-300 dark:border-slate-700 flex flex-col items-center text-center space-y-2">
+              <svg width="68" height="68" viewBox="0 0 100 100">
+                <polygon points="50,5 95,50 50,95 5,50" fill="#ffffff" stroke="#ef4444" stroke-width="7"/>
+                <path d="M38,65 L38,42 M38,48 L28,38 M38,45 L48,35" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+                <path d="M25,66 Q50,62 75,66" stroke="#0f172a" stroke-width="3" fill="none"/>
+                <ellipse cx="62" cy="58" rx="9" ry="4" fill="#0f172a"/>
+              </svg>
+              <select id="ghs-q3" class="w-full p-1.5 rounded-lg bg-slate-100 dark:bg-lab-950 border border-slate-300 dark:border-slate-700 text-xs font-semibold">
+                <option value="">Select Meaning...</option>
+                <option value="acute">Acute Toxicity (Fatal/Toxic)</option>
+                <option value="health">Serious Health Hazard</option>
+                <option value="env">Hazardous to Environment</option>
+                <option value="corr">Corrosive</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Primary vs Secondary Standards Classification -->
+          <div class="space-y-2 pt-2">
+            <h4 class="text-xs font-bold uppercase text-slate-400">Classify Reagents (Primary vs. Secondary Standard — Labs 5 & 7):</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-200/70 dark:bg-lab-900">
+                <span class="font-semibold">Potassium Acid Phthalate (KHP)</span>
+                <select id="std-q1" class="px-2 py-1 rounded bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700">
+                  <option value="">Type...</option>
+                  <option value="1">Primary (1°)</option>
+                  <option value="2">Secondary (2°)</option>
+                </select>
+              </div>
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-200/70 dark:bg-lab-900">
+                <span class="font-semibold">EDTA Disodium Salt</span>
+                <select id="std-q2" class="px-2 py-1 rounded bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700">
+                  <option value="">Type...</option>
+                  <option value="1">Primary (1°)</option>
+                  <option value="2">Secondary (2°)</option>
+                </select>
+              </div>
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-200/70 dark:bg-lab-900">
+                <span class="font-semibold">Anhydrous Na₂CO₃</span>
+                <select id="std-q3" class="px-2 py-1 rounded bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700">
+                  <option value="">Type...</option>
+                  <option value="1">Primary (1°)</option>
+                  <option value="2">Secondary (2°)</option>
+                </select>
+              </div>
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-200/70 dark:bg-lab-900">
+                <span class="font-semibold">Solid NaOH / Conc. HCl</span>
+                <select id="std-q4" class="px-2 py-1 rounded bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700">
+                  <option value="">Type...</option>
+                  <option value="1">Primary (1°)</option>
+                  <option value="2">Secondary (2°)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="gradeSpotters()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow transition">
+            Check Spotter Answers
+          </button>
+          <div id="spotterFeedback" class="text-xs font-mono text-slate-300"></div>
+        </div>
+
+        <!-- Right: USP Monograph Assay Problem (Aspirin / Zinc Sulfate) -->
+        <div class="lg:col-span-6 glass-panel rounded-2xl p-5 space-y-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-xs font-mono text-cyan-400 uppercase font-bold">USP Monograph Interpretation (Lab 7 & Lab 2)</span>
+              <h3 class="text-lg font-bold mt-0.5">Aspirin (C₉H₈O₄) Pharmacopeial Assay</h3>
+            </div>
+            <button onclick="randomizeMonograph()" class="practice-only px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-lab-800 text-xs font-semibold text-cyan-400 border border-cyan-500/30">
+              Vary Volume ↻
+            </button>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-200/80 dark:bg-lab-900 border-l-4 border-cyan-500 text-xs leading-relaxed font-serif">
+            <strong>ASSAY MONOGRAPH:</strong> In a flask with a ground-glass stopper, dissolve 1.000 g of Aspirin in 10 mL of ethanol (96%). Add 50.0 mL of <strong>0.5 M sodium hydroxide</strong>. Close the flask and allow to stand for 1 h. Using 0.2 mL of <strong>phenolphthalein solution</strong> as indicator, titrate with <strong>0.5 M hydrochloric acid</strong>. Carry out a blank titration.<br/>
+            <span class="font-mono text-[11px] text-cyan-400">Given: M.Wt NaOH = 40 g/mol | Stock HCl = 10 M | Target Prep Volume = <span id="monoTargetVol">500</span> mL</span>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold text-slate-300 mb-1">1. Mass of NaOH pellets required to prepare <span class="monoVolSpan">500</span> mL of 0.5 M NaOH (in grams):</label>
+              <input type="number" step="0.1" id="monoNaohGrams" placeholder="e.g. 10.0" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700 font-mono" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-300 mb-1">2. Volume of 10 M stock HCl required to prepare <span class="monoVolSpan">500</span> mL of 0.5 M HCl (in mL):</label>
+              <input type="number" step="0.1" id="monoHclMl" placeholder="e.g. 25.0" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700 font-mono" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-300 mb-1">3. Why is EDTA considered a Secondary Standard in Lab 7?</label>
+              <select id="monoEdtaReason" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700">
+                <option value="">Select reason...</option>
+                <option value="impurities">Presence of impurities from industrial synthesis</option>
+                <option value="volatile">It evaporates rapidly at room temperature</option>
+                <option value="lowmw">It has an extremely low molecular weight</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <button onclick="gradeMonograph()" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow transition">
+              Grade Monograph Answers
+            </button>
+            <span id="monoFeedback" class="text-xs font-mono text-slate-300"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Formula Reference Modal -->
+  <div id="formulaModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel max-w-2xl w-full rounded-2xl p-6 max-h-[85vh] overflow-y-auto space-y-4 border border-cyan-500/40">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <h3 class="font-bold text-lg text-cyan-400">PCC101 Analytical Chemistry Formula Sheet</h3>
+        <button onclick="toggleFormulaModal(false)" class="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white">✕</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+        <div class="p-3 rounded-xl bg-lab-900 border border-slate-700">
+          <div class="text-cyan-400 font-bold mb-1">1. Dilution Law (Lab 2 & 3)</div>
+          <div>C₁ × V₁ = C₂ × V₂</div>
+          <div class="text-slate-400 mt-1">Water added = V₂ - V₁</div>
+        </div>
+        <div class="p-3 rounded-xl bg-lab-900 border border-slate-700">
+          <div class="text-emerald-400 font-bold mb-1">2. Henderson Equation (Lab 4)</div>
+          <div>pH = pKa + log([Salt] / [Acid])</div>
+          <div class="text-slate-400 mt-1">Acetic acid pKa = 4.7</div>
+        </div>
+        <div class="p-3 rounded-xl bg-lab-900 border border-slate-700">
+          <div class="text-amber-400 font-bold mb-1">3. Calibration Curve (Lab 3)</div>
+          <div>Y = mX ± b</div>
+          <div>Slope (m) = (Y₂ - Y₁) / (X₂ - X₁)</div>
+        </div>
+        <div class="p-3 rounded-xl bg-lab-900 border border-slate-700">
+          <div class="text-purple-400 font-bold mb-1">4. Mean & SD (Lab 2)</div>
+          <div>Mean (x̄) = Σx / n</div>
+          <div>SD = √[ Σ(x - x̄)² / (n - 1) ]</div>
+        </div>
+        <div class="sm:col-span-2 p-3 rounded-xl bg-lab-900 border border-slate-700">
+          <div class="text-rose-400 font-bold mb-1">5. Volumetric Titration Calculations (Labs 5, 6, 7)</div>
+          <div>• Amount in sample (g) = mLs × f × F</div>
+          <div>• Liquid Sample Conc. (g/L) = (mLs × f × F × 1000) / Sample Volume (10 mL)</div>
+          <div>• Water Acidity / Alkalinity (ppm CaCO₃) = (mLs × f × 5 mg × 1000) / 10 mL</div>
+          <div class="text-slate-400 mt-1">F values: CaCO₃ = 0.005 g (5 mg) | HCl = 0.00365 g | ZnSO₄·7H₂O (0.01M EDTA) = 0.002874 g</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Practical Exam Final Score Modal -->
+  <div id="examResultModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel max-w-2xl w-full rounded-2xl p-6 max-h-[90vh] overflow-y-auto space-y-4 border-2 border-emerald-500/50">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <div>
+          <span class="text-xs font-mono text-emerald-400 uppercase font-bold">PCC101 Practical Assessment Report</span>
+          <h3 class="text-xl font-extrabold text-white">Final Practical Exam Grade</h3>
+        </div>
+        <div class="text-right">
+          <div id="finalExamScoreBig" class="text-3xl font-mono font-extrabold text-emerald-400">88 / 100</div>
+          <div id="finalExamGradeLetter" class="text-xs font-bold text-slate-300">EXCELLENT</div>
+        </div>
+      </div>
+      <div id="examBreakdownBody" class="space-y-3 text-xs">
+        <!-- Populated on exam submission -->
+      </div>
+      <div class="pt-3 flex justify-end gap-3">
+        <button onclick="closeExamResultAndPractice()" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">
+          Return to Practice Mode
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // GLOBAL STATE & UTILITIES
+    // =========================================================================
+    let appMode = 'practice'; // 'practice' | 'exam'
+    let activeModule = 'mod1';
+    let examTimerInterval = null;
+    let examSecondsLeft = 25 * 60;
+    let examPenalties = [];
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500 text-rose-200',
+        warn: 'bg-amber-950/95 border-amber-500 text-amber-200',
+        info: 'bg-slate-900/95 border-cyan-500 text-cyan-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto p-3.5 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 4200);
+    }
+
+    function logExamPenalty(reason, pts = 4) {
+      if (appMode !== 'exam') return;
+      examPenalties.push({ reason, pts });
+      const totalPts = examPenalties.reduce((acc, p) => acc + p.pts, 0);
+      document.getElementById('examPenaltyCount').textContent = examPenalties.length;
+      document.getElementById('examPenaltyPts').textContent = totalPts;
+      showToast(`<strong>Exam Penalty (-${pts} pts):</strong> ${reason}`, 'error');
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      drawCalibrationCanvas();
+    }
+
+    function toggleFormulaModal(show) {
+      document.getElementById('formulaModal').classList.toggle('hidden', !show);
+    }
+
+    function switchModule(modId) {
+      activeModule = modId;
+      document.querySelectorAll('.module-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`section-${modId}`).classList.remove('hidden');
+
+      // Update Practice Tabs
+      document.querySelectorAll('.mod-tab').forEach(btn => {
+        btn.classList.remove('border-2', 'border-cyan-500');
+        btn.classList.add('border', 'border-transparent');
+      });
+      const activeTab = document.getElementById(`tab-${modId}`);
+      if (activeTab) {
+        activeTab.classList.remove('border', 'border-transparent');
+        activeTab.classList.add('border-2', 'border-cyan-500');
+      }
+
+      // Update Exam Tabs
+      ['mod1', 'mod3', 'mod4'].forEach(m => {
+        const eTab = document.getElementById(`exam-tab-${m}`);
+        if (!eTab) return;
+        if (m === modId) {
+          eTab.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-600 text-white shadow';
+        } else {
+          eTab.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700';
+        }
+      });
+
+      if (modId === 'mod2') {
+        setTimeout(drawCalibrationCanvas, 50);
+      }
+    }
+
+    // =========================================================================
+    // MODULE 1A: SOLUTION DILUTION & STOCK PREP (LAB 2)
+    // =========================================================================
+    const solutionProblems = [
+      {
+        title: "Prepare 100 mL of 0.05 M EDTA from 0.5 M Stock",
+        details: "You are supplied with a <strong>0.5 M EDTA</strong> stock solution. Prepare <strong>100 mL of 0.05 M EDTA</strong> (required for Lab 2 ZnSO₄ Assay).",
+        hint: "C₁ × V₁ = C₂ × V₂  →  0.5 × V₁ = 0.05 × 100  →  V₁ = 10.0 mL",
+        expectedV1: 10.0,
+        color: "#38bdf8"
+      },
+      {
+        title: "Prepare 100 mL of 0.01 M NaOH from 0.01 g/mL Stock",
+        details: "Lab 2 Problem I: Calculate mL needed from a stock of <strong>NaOH (0.01 g/mL)</strong> to prepare <strong>100 mL of 0.01 M NaOH</strong>. (M.Wt NaOH = 40 g/mol)",
+        hint: "Stock Molarity C₁ = (0.01 g/mL × 1000) / 40 = 0.25 M. Then 0.25 × V₁ = 0.01 × 100 → V₁ = 4.0 mL",
+        expectedV1: 4.0,
+        color: "#a855f7"
+      },
+      {
+        title: "Prepare 100 mL of 0.2 M HCl from 0.02 g/mL Stock",
+        details: "Lab 2 Problem II: Calculate mL needed from a stock of <strong>HCl (0.02 g/mL)</strong> to prepare <strong>100 mL of 0.2 M HCl</strong>. (M.Wt HCl = 36.5 g/mol)",
+        hint: "Stock Molarity C₁ = (0.02 × 1000) / 36.5 = 0.5479 M. Then 0.5479 × V₁ = 0.2 × 100 → V₁ = 36.5 mL",
+        expectedV1: 36.5,
+        color: "#f43f5e"
+      },
+      {
+        title: "Prepare 100 mL of 0.1 M Sodium Acetate from 0.2 g/mL Stock",
+        details: "Lab 2 Problem III: Calculate mL needed from a stock of <strong>Sodium Acetate (0.2 g/mL)</strong> to prepare <strong>100 mL of 0.1 M</strong> solution. (M.Wt = 82 g/mol)",
+        hint: "Stock Molarity C₁ = (0.2 × 1000) / 82 = 2.439 M. Then 2.439 × V₁ = 0.1 × 100 → V₁ = 4.1 mL",
+        expectedV1: 4.1,
+        color: "#10b981"
+      }
+    ];
+
+    let currentSolProblem = solutionProblems[0];
+    let solState = { transferTool: null, vesselTool: null, step: 0, completed: false };
+
+    function generateSolutionTask(forcedIndex = null) {
+      const idx = forcedIndex !== null ? forcedIndex : Math.floor(Math.random() * solutionProblems.length);
+      currentSolProblem = solutionProblems[idx];
+      solState = { transferTool: null, vesselTool: null, step: 0, completed: false };
+
+      document.getElementById('solTaskTitle').textContent = currentSolProblem.title;
+      document.getElementById('solTaskDetails').innerHTML = currentSolProblem.details;
+      document.getElementById('solHintBox').textContent = currentSolProblem.hint;
+      document.getElementById('solHintBox').classList.add('hidden');
+      document.getElementById('solCalcInput').value = '';
+      document.getElementById('solPrepStatusBadge').textContent = 'Empty Vessel';
+      document.getElementById('solPrepStatusBadge').className = 'text-xs font-mono px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-300';
+      document.getElementById('solFeedbackBox').textContent = 'Select accurate glassware, enter V₁, and execute steps 1 → 2 → 3.';
+
+      // Reset flask graphic
+      const rect = document.getElementById('flaskLiquidRect');
+      rect.setAttribute('y', '245');
+      rect.setAttribute('height', '0');
+      rect.setAttribute('fill', currentSolProblem.color);
+      document.getElementById('flaskStopper').classList.add('opacity-0');
+
+      document.querySelectorAll('.glass-btn-t, .glass-btn-v').forEach(b => {
+        b.classList.remove('border-cyan-500', 'bg-cyan-500/20', 'text-cyan-300');
+      });
+    }
+
+    function showSolHint() {
+      document.getElementById('solHintBox').classList.remove('hidden');
+    }
+
+    function selectSolGlass(category, type) {
+      if (category === 'transfer') {
+        solState.transferTool = type;
+        document.querySelectorAll('.glass-btn-t').forEach(b => b.classList.remove('border-cyan-500', 'bg-cyan-500/20', 'text-cyan-300'));
+        document.getElementById(`glass-t-${type}`).classList.add('border-cyan-500', 'bg-cyan-500/20', 'text-cyan-300');
+      } else {
+        solState.vesselTool = type;
+        document.querySelectorAll('.glass-btn-v').forEach(b => b.classList.remove('border-cyan-500', 'bg-cyan-500/20', 'text-cyan-300'));
+        document.getElementById(`glass-v-${type}`).classList.add('border-cyan-500', 'bg-cyan-500/20', 'text-cyan-300');
+      }
+    }
+
+    function executeSolStep(action) {
+      const userV1 = parseFloat(document.getElementById('solCalcInput').value);
+      const rect = document.getElementById('flaskLiquidRect');
+
+      if (action === 'transfer') {
+        if (!solState.transferTool || !solState.vesselTool) {
+          showToast('Select both a Transfer Tool and a Preparation Vessel first!', 'warn');
+          return;
+        }
+        if (solState.transferTool !== 'pipette' || solState.vesselTool !== 'volumetric') {
+          const msg = `Analytical Glassware Error: Using a ${solState.transferTool} and ${solState.vesselTool} introduces significant volume error! Always use a Pipette + Volumetric Flask.`;
+          showToast(msg, 'error');
+          logExamPenalty('Wrong glassware selected for quantitative dilution', 4);
+          return;
+        }
+        if (isNaN(userV1) || Math.abs(userV1 - currentSolProblem.expectedV1) > 0.25) {
+          showToast(`Calculation Error: ${isNaN(userV1) ? 'Enter V₁' : userV1 + ' mL'} is inaccurate. Check C₁V₁ = C₂V₂!`, 'error');
+          logExamPenalty('Incorrect stock volume V₁ calculation', 5);
+          return;
+        }
+        solState.step = 1;
+        rect.setAttribute('y', '205');
+        rect.setAttribute('height', '40');
+        document.getElementById('solPrepStatusBadge').textContent = `${userV1} mL Stock Added`;
+        document.getElementById('solFeedbackBox').innerHTML = `<span class="text-emerald-400 font-bold">✓ Step 1 Complete:</span> Accurately pipetted ${userV1} mL of stock into the 100 mL volumetric flask.`;
+      } else if (action === 'dilute') {
+        if (solState.step < 1) {
+          showToast('Transfer the stock solution into the volumetric flask first!', 'warn');
+          return;
+        }
+        solState.step = 2;
+        rect.setAttribute('y', '75');
+        rect.setAttribute('height', '170');
+        document.getElementById('solPrepStatusBadge').textContent = 'Filled to 100 mL Mark';
+        document.getElementById('solFeedbackBox').innerHTML = `<span class="text-emerald-400 font-bold">✓ Step 2 Complete:</span> Distilled water added carefully until the bottom of the meniscus touches the 100 mL calibration line.`;
+      } else if (action === 'mix') {
+        if (solState.step < 2) {
+          showToast('Dilute to the 100 mL calibration mark before mixing!', 'warn');
+          return;
+        }
+        solState.step = 3;
+        solState.completed = true;
+        document.getElementById('flaskStopper').classList.remove('opacity-0');
+        document.getElementById('solPrepStatusBadge').textContent = 'Homogeneous & Ready ✓';
+        document.getElementById('solPrepStatusBadge').className = 'text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+        document.getElementById('solFeedbackBox').innerHTML = `<span class="text-emerald-400 font-bold">✓ Solution Prepared Successfully!</span> Stoppered and inverted 10 times for uniform concentration.`;
+        showToast('Solution preparation verified!', 'success');
+      }
+    }
+
+    function switchMod1Sub(part) {
+      document.getElementById('mod1-partA').classList.toggle('hidden', part !== 'partA');
+      document.getElementById('mod1-partB').classList.toggle('hidden', part !== 'partB');
+      document.getElementById('btnMod1PartA').className = part === 'partA'
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-cyan-600 text-white shadow'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-200 dark:bg-lab-800 text-slate-700 dark:text-slate-300';
+      document.getElementById('btnMod1PartB').className = part === 'partB'
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-cyan-600 text-white shadow'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-200 dark:bg-lab-800 text-slate-700 dark:text-slate-300';
+    }
+
+    // =========================================================================
+    // MODULE 1B: LE CHATELIER & BUFFER PREP (LAB 4)
+    // =========================================================================
+    let leChatVol = 5.0;
+    function applyLeChatelier(action) {
+      const liq = document.getElementById('leChatTubeLiquid');
+      const lbl = document.getElementById('leChatVolLabel');
+      const exp = document.getElementById('leChatExplanation');
+
+      if (action === 'acid') {
+        leChatVol += 2.0;
+        liq.style.backgroundColor = '#f97316'; // Orange
+        liq.style.height = `${Math.min(92, 55 + (leChatVol - 5) * 4)}%`;
+        lbl.textContent = `${leChatVol.toFixed(1)} mL (Acidic Medium)`;
+        exp.className = 'p-3 rounded-xl bg-orange-500/15 border border-orange-500/40 text-xs text-slate-200';
+        exp.innerHTML = `<strong>Added 2 mL H₂SO₄ (↑ [H⁺]):</strong> Equilibrium shifts <strong>FORWARD (→)</strong> to consume excess H⁺, converting yellow CrO₄²⁻ into <strong>orange dichromate (Cr₂O₇²⁻)</strong>.`;
+      } else if (action === 'base') {
+        leChatVol += 4.0;
+        liq.style.backgroundColor = '#facc15'; // Yellow
+        liq.style.height = `${Math.min(92, 55 + (leChatVol - 5) * 4)}%`;
+        lbl.textContent = `${leChatVol.toFixed(1)} mL (Alkaline Medium)`;
+        exp.className = 'p-3 rounded-xl bg-yellow-500/15 border border-yellow-500/40 text-xs text-slate-200';
+        exp.innerHTML = `<strong>Added 4 mL NaOH (OH⁻ neutralizes H⁺, ↓ [H⁺]):</strong> Equilibrium shifts <strong>BACKWARD (←)</strong> to replenish H⁺, turning the solution back to <strong>yellow chromate (CrO₄²⁻)</strong>.`;
+      } else {
+        leChatVol = 5.0;
+        liq.style.backgroundColor = '#facc15';
+        liq.style.height = '55%';
+        lbl.textContent = '5.0 mL (1M K₂CrO₄)';
+        exp.className = 'p-3 rounded-xl bg-yellow-500/10 border border-yellow-500/30 text-xs text-slate-200';
+        exp.innerHTML = `<strong>Reset:</strong> 5 mL of 1M K₂CrO₄ (Yellow chromate ion).`;
+      }
+    }
+
+    const bufferTargets = [
+      { targetPh: 5.7, totalVol: 20, saltMl: 18.18, acidMl: 1.82 },
+      { targetPh: 5.0, totalVol: 20, saltMl: 13.32, acidMl: 6.68 },
+      { targetPh: 3.7, totalVol: 20, saltMl: 1.82, acidMl: 18.18 },
+      { targetPh: 4.7, totalVol: 20, saltMl: 10.00, acidMl: 10.00 }
+    ];
+    let currentBufTask = bufferTargets[0];
+    let selectedBufTool = null;
+    let bufExamPassed = false;
+
+    function generateBufferTask(forcedIdx = null) {
+      const idx = forcedIdx !== null ? forcedIdx : Math.floor(Math.random() * bufferTargets.length);
+      currentBufTask = bufferTargets[idx];
+      selectedBufTool = null;
+      bufExamPassed = false;
+
+      document.getElementById('bufTaskTitle').textContent = `Prepare ${currentBufTask.totalVol} mL Acetate Buffer at pH ${currentBufTask.targetPh.toFixed(1)}`;
+      document.getElementById('bufSaltInput').value = '';
+      document.getElementById('bufAcidInput').value = '';
+      document.getElementById('phMeterReading').textContent = '7.000';
+      document.getElementById('bufResultMessage').textContent = 'Electrode in distilled water rinse. Dispense buffer components to measure pH.';
+      document.getElementById('bufHintBox').classList.add('hidden');
+      ['burette', 'cylinder'].forEach(t => {
+        document.getElementById(`buf-g-${t}`).classList.remove('border-cyan-500', 'bg-cyan-500/20', 'text-cyan-300');
+      });
+    }
+
+    function selectBufGlass(tool) {
+      selectedBufTool = tool;
+      ['burette', 'cylinder'].forEach(t => {
+        document.getElementById(`buf-g-${t}`).classList.remove('border-cyan-500', 'bg-cyan-500/20', 'text-cyan-300');
+      });
+      document.getElementById(`buf-g-${tool}`).classList.add('border-cyan-500', 'bg-cyan-500/20', 'text-cyan-300');
+    }
+
+    function showBufferHint() {
+      const ratio = Math.pow(10, currentBufTask.targetPh - 4.7);
+      const box = document.getElementById('bufHintBox');
+      box.classList.remove('hidden');
+      box.innerHTML = `pH = pKa + log([Salt]/[Acid]) → ${currentBufTask.targetPh} = 4.7 + log([Salt]/[Acid]) → [Salt]/[Acid] = 10^(${(currentBufTask.targetPh - 4.7).toFixed(1)}) = ${ratio.toFixed(2)}.<br/>Total parts = ${(ratio + 1).toFixed(2)} → Salt = (${ratio.toFixed(2)} / ${(ratio + 1).toFixed(2)}) × ${currentBufTask.totalVol} = <strong>${currentBufTask.saltMl} mL</strong>; Acid = <strong>${currentBufTask.acidMl} mL</strong>.`;
+    }
+
+    function mixAndMeasureBuffer() {
+      const salt = parseFloat(document.getElementById('bufSaltInput').value);
+      const acid = parseFloat(document.getElementById('bufAcidInput').value);
+
+      if (!selectedBufTool) {
+        showToast('Select dispensing glassware (Burette vs. Measuring Cylinder) first!', 'warn');
+        return;
+      }
+      if (selectedBufTool !== 'burette') {
+        showToast('Glassware Error: Lab 4 requires a Burette to dispense decimal mL volumes accurately!', 'error');
+        logExamPenalty('Used measuring cylinder instead of burette for buffer preparation', 4);
+        return;
+      }
+      if (isNaN(salt) || isNaN(acid) || salt <= 0 || acid <= 0) {
+        showToast('Enter valid positive mL volumes for both Sodium Acetate and Acetic Acid.', 'warn');
+        return;
+      }
+
+      // Real Henderson-Hasselbalch pH calculation based on student's dispensed volumes
+      const realPh = 4.7 + Math.log10(salt / acid);
+      const totalDispensed = salt + acid;
+      document.getElementById('phMeterReading').textContent = realPh.toFixed(3);
+
+      const phErr = Math.abs(realPh - currentBufTask.targetPh);
+      const volErr = Math.abs(totalDispensed - currentBufTask.totalVol);
+
+      if (phErr <= 0.08 && volErr <= 0.4) {
+        bufExamPassed = true;
+        document.getElementById('bufResultMessage').innerHTML = `<span class="text-emerald-400 font-bold">✓ Spot On!</span> Measured pH = <strong>${realPh.toFixed(2)}</strong> (Target: ${currentBufTask.targetPh.toFixed(1)}), Total Vol = ${totalDispensed.toFixed(1)} mL.`;
+        showToast(`Buffer pH ${realPh.toFixed(2)} verified!`, 'success');
+      } else {
+        document.getElementById('bufResultMessage').innerHTML = `<span class="text-rose-400 font-bold">✗ Off Target:</span> Measured pH = <strong>${realPh.toFixed(2)}</strong> (Expected ${currentBufTask.targetPh.toFixed(1)}), Total Vol = ${totalDispensed.toFixed(1)} mL (Expected ${currentBufTask.totalVol} mL).`;
+        logExamPenalty(`Buffer pH/volume off target (got pH ${realPh.toFixed(2)}, vol ${totalDispensed.toFixed(1)} mL)`, 5);
+      }
+    }
+
+    // =========================================================================
+    // MODULE 2: LAB 3 - SPECTROPHOTOMETER & CALIBRATION CURVE
+    // =========================================================================
+    let specState = {
+      isBlanked: false,
+      slope: 3.44,
+      intercept: 0.004,
+      unknownConc: 0.135,
+      readings: {}, // conc -> abs
+      unknownAbs: null
+    };
+
+    function resetSpecLab() {
+      specState.isBlanked = false;
+      specState.slope = +(3.2 + Math.random() * 0.5).toFixed(2);
+      specState.intercept = +(0.002 + Math.random() * 0.008).toFixed(3);
+      specState.unknownConc = +(0.07 + Math.random() * 0.15).toFixed(3);
+      specState.readings = {};
+      specState.unknownAbs = null;
+
+      document.getElementById('specAbsDisplay').textContent = '---';
+      document.getElementById('specCuvetteStatus').textContent = 'NOT BLANKED';
+      document.getElementById('specCuvetteStatus').className = 'text-xs font-bold text-amber-400 mt-1';
+      document.getElementById('specSlopeInput').value = '';
+      document.getElementById('specInterceptInput').value = '';
+      document.getElementById('specUnknownInput').value = '';
+      document.getElementById('specGradeResult').textContent = '';
+
+      renderSpecTable();
+      drawCalibrationCanvas();
+    }
+
+    function blankSpectrophotometer() {
+      specState.isBlanked = true;
+      document.getElementById('specAbsDisplay').textContent = '0.000';
+      document.getElementById('specCuvetteStatus').textContent = 'BLANKED (dil. H₂SO₄)';
+      document.getElementById('specCuvetteStatus').className = 'text-xs font-bold text-emerald-400 mt-1';
+      showToast('Spectrophotometer zeroed at 445 nm using dilute H₂SO₄ blank.', 'success');
+    }
+
+    function measureCuvette(conc) {
+      if (!specState.isBlanked) {
+        showToast('Procedure Error: You must insert the dilute H₂SO₄ Blank cuvette and press Zero / Blank first!', 'error');
+        logExamPenalty('Measured sample absorbance without blanking spectrophotometer first', 4);
+        return;
+      }
+      if (conc === 'unknown') {
+        const abs = +(specState.slope * specState.unknownConc + specState.intercept).toFixed(3);
+        specState.unknownAbs = abs;
+        document.getElementById('specAbsDisplay').textContent = abs.toFixed(3);
+        document.getElementById('specCuvetteStatus').textContent = 'UNKNOWN SAMPLE';
+        document.getElementById('specCuvetteStatus').className = 'text-xs font-bold text-cyan-400 mt-1';
+        renderSpecTable();
+        drawCalibrationCanvas();
+      } else {
+        // Check that student entered C1V1=C2V2 volume or let them measure and verify
+        const noise = (Math.random() - 0.5) * 0.008;
+        const abs = +(specState.slope * conc + specState.intercept + noise).toFixed(3);
+        specState.readings[conc] = abs;
+        document.getElementById('specAbsDisplay').textContent = abs.toFixed(3);
+        document.getElementById('specCuvetteStatus').textContent = `STD ${conc.toFixed(2)} M`;
+        document.getElementById('specCuvetteStatus').className = 'text-xs font-bold text-orange-400 mt-1';
+        renderSpecTable();
+        drawCalibrationCanvas();
+      }
+    }
+
+    function renderSpecTable() {
+      const concs = [0.05, 0.10, 0.15, 0.20, 0.25];
+      const tbody = document.getElementById('specTableBody');
+      tbody.innerHTML = concs.map(c => {
+        const v1 = ((c * 100) / 5).toFixed(1);
+        const absVal = specState.readings[c] !== undefined ? specState.readings[c].toFixed(3) : '—';
+        return `
+          <tr>
+            <td class="py-1.5 font-bold text-orange-400">${c.toFixed(2)} M</td>
+            <td class="py-1.5 text-slate-400">${v1} mL (from 5M)</td>
+            <td class="py-1.5 text-right font-bold text-emerald-400">${absVal}</td>
+          </tr>
+        `;
+      }).join('') + `
+        <tr class="bg-cyan-500/10">
+          <td class="py-1.5 font-bold text-cyan-400">Unknown</td>
+          <td class="py-1.5 text-slate-400">Sample Cuvette</td>
+          <td class="py-1.5 text-right font-bold text-cyan-300">${specState.unknownAbs !== null ? specState.unknownAbs.toFixed(3) : '—'}</td>
+        </tr>
+      `;
+    }
+
+    function drawCalibrationCanvas() {
+      const canvas = document.getElementById('calibCanvas');
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      const padL = 44, padR = 20, padT = 18, padB = 34;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const gx = padL + (plotW * i) / 5;
+        ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, padT + plotH); ctx.stroke();
+      }
+      for (let j = 0; j <= 5; j++) {
+        const gy = padT + (plotH * j) / 5;
+        ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + plotW, gy); ctx.stroke();
+      }
+
+      // Axes
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, padT + plotH);
+      ctx.lineTo(padL + plotW, padT + plotH);
+      ctx.stroke();
+
+      // Axis labels
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px JetBrains Mono';
+      ctx.textAlign = 'center';
+      [0, 0.05, 0.10, 0.15, 0.20, 0.25].forEach((val, idx) => {
+        const x = padL + (plotW * idx) / 5;
+        ctx.fillText(val.toFixed(2), x, padT + plotH + 14);
+      });
+      ctx.fillText('Concentration (M)', padL + plotW / 2, h - 4);
+
+      ctx.textAlign = 'right';
+      [0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach((val, idx) => {
+        const y = padT + plotH - (plotH * idx) / 5;
+        ctx.fillText(val.toFixed(1), padL - 6, y + 3);
+      });
+
+      const toX = c => padL + (c / 0.25) * plotW;
+      const toY = a => padT + plotH - (a / 1.0) * plotH;
+
+      const measuredKeys = Object.keys(specState.readings).map(Number).sort((a, b) => a - b);
+
+      // Draw best-fit line if >= 2 points measured
+      if (measuredKeys.length >= 2) {
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(toX(0), toY(specState.intercept));
+        ctx.lineTo(toX(0.25), toY(specState.slope * 0.25 + specState.intercept));
+        ctx.stroke();
+      }
+
+      // Plot standard points
+      measuredKeys.forEach(c => {
+        const a = specState.readings[c];
+        ctx.fillStyle = '#06b6d4';
+        ctx.beginPath();
+        ctx.arc(toX(c), toY(a), 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+
+      // Plot unknown dashed projection if measured
+      if (specState.unknownAbs !== null) {
+        const ux = toX(specState.unknownConc);
+        const uy = toY(specState.unknownAbs);
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, uy);
+        ctx.lineTo(ux, uy);
+        ctx.lineTo(ux, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    function gradeCalibrationCurve() {
+      const uSlope = parseFloat(document.getElementById('specSlopeInput').value);
+      const uInt = parseFloat(document.getElementById('specInterceptInput').value);
+      const uConc = parseFloat(document.getElementById('specUnknownInput').value);
+
+      if (Object.keys(specState.readings).length < 3 || specState.unknownAbs === null) {
+        showToast('Measure at least 3 standard cuvettes and the Unknown cuvette first!', 'warn');
+        return;
+      }
+      if (isNaN(uSlope) || isNaN(uConc)) {
+        showToast('Enter your calculated Slope (m) and Unknown Concentration (M).', 'warn');
+        return;
+      }
+
+      const slopeOk = Math.abs(uSlope - specState.slope) <= 0.25;
+      const concOk = Math.abs(uConc - specState.unknownConc) <= 0.012;
+      const resEl = document.getElementById('specGradeResult');
+
+      if (slopeOk && concOk) {
+        resEl.innerHTML = `<span class="text-emerald-400 font-bold">✓ Verified!</span> True Slope ≈ ${specState.slope}, Unknown = ${specState.unknownConc.toFixed(3)} M`;
+        showToast('Calibration curve & unknown concentration accurate!', 'success');
+      } else {
+        resEl.innerHTML = `<span class="text-rose-400 font-bold">✗ Check Math:</span> Slope = ΔY/ΔX ≈ ${specState.slope}, X = (Y - b)/m ≈ ${specState.unknownConc.toFixed(3)} M`;
+      }
+    }
+
+    // =========================================================================
+    // MODULE 3: LABS 5, 6 & 7 - VOLUMETRIC TITRATION BENCH & MEAN/SD
+    // =========================================================================
+    const titrationConfigs = {
+      acidity: {
+        title: "Water Total Acidity Determination",
+        subtitle: "Titrate 10 mL water acidity sample against standard 0.1 N NaOH using Phenolphthalein",
+        titrantName: "0.1 N NaOH (2° Std)",
+        endpointHint: "Target: Faint Pink",
+        F: 0.005, // 5 mg CaCO3
+        unit: "ppm CaCO₃",
+        formulaHtml: `F = 0.005 g (5 mg CaCO₃) | Acidity (ppm) = (mLs × f × 5 mg × 1000) / 10 mL`,
+        prepSteps: [
+          { id: 'sample', label: '+ 10 mL Water Sample (Bulb Pipette)' },
+          { id: 'indicator', label: '+ 10 Drops Phenolphthalein' }
+        ],
+        requireOrder: false,
+        colors: {
+          base: 'rgba(226, 232, 240, 0.35)',
+          endpoint: 'rgba(244, 114, 182, 0.55)', // Faint pink
+          overshoot: 'rgba(219, 39, 119, 0.90)' // Dark magenta
+        }
+      },
+      alkalinity: {
+        title: "Water Alkalinity Determination",
+        subtitle: "Titrate 10 mL water alkalinity sample against standard 0.1 N HCl using Methyl Orange",
+        titrantName: "0.1 N HCl (2° Std)",
+        endpointHint: "Target: Full Orange",
+        F: 0.005, // 5 mg CaCO3
+        unit: "ppm CaCO₃",
+        formulaHtml: `F = 0.005 g (5 mg CaCO₃) | Alkalinity (ppm) = (mLs × f × 5 mg × 1000) / 10 mL`,
+        prepSteps: [
+          { id: 'sample', label: '+ 10 mL Water Sample (Bulb Pipette)' },
+          { id: 'indicator', label: '+ 1 Drop Methyl Orange (Yellow)' }
+        ],
+        requireOrder: false,
+        colors: {
+          base: 'rgba(250, 204, 21, 0.65)', // Yellow
+          endpoint: 'rgba(249, 115, 22, 0.78)', // Full Orange
+          overshoot: 'rgba(220, 38, 38, 0.88)' // Red
+        }
+      },
+      hcl: {
+        title: "Determination of HCl Sample (Lab 6)",
+        subtitle: "Titrate 10 mL HCl sample against standard 0.1 N NaOH using Phenolphthalein",
+        titrantName: "0.1 N NaOH (2° Std)",
+        endpointHint: "Target: Faint Pink",
+        F: 0.00365, // 0.00365 g HCl
+        unit: "g/L HCl",
+        formulaHtml: `F = 36.5 / (1 × 10 × 1000) = 0.00365 g | Conc (g/L) = (mLs × f × 0.00365 × 1000) / 10 mL`,
+        prepSteps: [
+          { id: 'sample', label: '+ 10 mL HCl Sample (Bulb Pipette)' },
+          { id: 'indicator', label: '+ 10 Drops Phenolphthalein' }
+        ],
+        requireOrder: false,
+        colors: {
+          base: 'rgba(226, 232, 240, 0.35)',
+          endpoint: 'rgba(244, 114, 182, 0.55)',
+          overshoot: 'rgba(219, 39, 119, 0.90)'
+        }
+      },
+      zinc: {
+        title: "Complexometric Assay of ZnSO₄·7H₂O (Lab 7)",
+        subtitle: "Titrate 10 mL Zn²⁺ sample against 0.01 M EDTA in Ammonia Buffer (pH 10) with EBT",
+        titrantName: "0.01 M EDTA (2° Std)",
+        endpointHint: "Target: Pure Blue",
+        F: 0.002874, // 287.4 / (100 * 1000)
+        unit: "g/L ZnSO₄·7H₂O",
+        formulaHtml: `F = 0.002874 g ZnSO₄·7H₂O | Conc (g/L) = (mLs × f × 0.002874 × 1000) / 10 mL`,
+        prepSteps: [
+          { id: 'sample', label: '+ 10 mL ZnSO₄ Sample' },
+          { id: 'buffer', label: '+ 2 mL Ammonia Buffer (pH 10)' },
+          { id: 'indicator', label: '+ EBT Indicator (Wine Red/Violet)' }
+        ],
+        requireOrder: true, // Must add buffer before EBT
+        colors: {
+          base: 'rgba(157, 23, 77, 0.78)', // Wine red / violet
+          endpoint: 'rgba(37, 99, 235, 0.82)', // Full pure blue
+          overshoot: 'rgba(37, 99, 235, 0.85)' // Stays blue per Lab 7 slide 6!
+        }
+      }
+    };
+
+    let currentTitType = 'acidity';
+    let titState = {
+      fFactor: 0.98,
+      trueEndpointVol: 11.45,
+      dispensedVol: 0.00,
+      addedSteps: [],
+      replicates: [],
+      examSheetGraded: false
+    };
+
+    function loadTitration(type, generateNewTarget = true) {
+      currentTitType = type;
+      const cfg = titrationConfigs[type];
+
+      // Update selector buttons
+      document.querySelectorAll('.tit-select-btn').forEach(b => {
+        b.classList.remove('border-2', 'border-cyan-500');
+        b.classList.add('border', 'border-transparent');
+      });
+      const activeBtn = document.getElementById(`tit-btn-${type}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('border', 'border-transparent');
+        activeBtn.classList.add('border-2', 'border-cyan-500');
+      }
+
+      if (generateNewTarget) {
+        const factors = [0.96, 0.97, 0.98, 0.99, 1.01, 1.02, 1.03];
+        titState.fFactor = factors[Math.floor(Math.random() * factors.length)];
+        // Random endpoint between 8.20 and 16.80 mL in steps of 0.05
+        const steps = Math.floor(Math.random() * 172) + 164;
+        titState.trueEndpointVol = +(steps * 0.05).toFixed(2);
+        titState.replicates = [];
+        titState.examSheetGraded = false;
+      }
+
+      document.getElementById('titTitle').textContent = cfg.title;
+      document.getElementById('titSubtitle').textContent = cfg.subtitle;
+      document.getElementById('titBottleName').textContent = cfg.titrantName;
+      document.getElementById('titFactorDisplay').textContent = titState.fFactor.toFixed(2);
+      document.getElementById('titEndPointHint').textContent = cfg.endpointHint;
+      document.getElementById('titFormulaCard').textContent = cfg.formulaHtml;
+      document.getElementById('calcFinalConcLabel').textContent = `4. Final Concentration (${cfg.unit})`;
+      document.getElementById('calcAmountLabel').textContent = type === 'acidity' || type === 'alkalinity'
+        ? '3. Amount in 10 mL Sample (mg CaCO₃)'
+        : '3. Amount in 10 mL Sample (g)';
+
+      // Render prep buttons
+      const prepContainer = document.getElementById('titPrepButtons');
+      prepContainer.innerHTML = cfg.prepSteps.map(s => `
+        <button onclick="addTitPrepStep('${s.id}')" id="prep-btn-${s.id}" class="px-3 py-1.5 rounded-lg bg-white dark:bg-lab-950 border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:border-cyan-500 transition">
+          ${s.label}
+        </button>
+      `).join('');
+
+      renderReplicates();
+      resetCurrentTitration(false);
+    }
+
+    function addTitPrepStep(stepId) {
+      const cfg = titrationConfigs[currentTitType];
+      if (titState.addedSteps.includes(stepId)) return;
+
+      if (cfg.requireOrder && stepId === 'indicator' && !titState.addedSteps.includes('buffer')) {
+        showToast('Lab 7 Precaution: Add Ammonia Buffer (pH 10) BEFORE EBT indicator so color change reflects metal concentration, not pH!', 'error');
+        logExamPenalty('Added EBT indicator before Ammonia Buffer (pH 10)', 4);
+        return;
+      }
+
+      titState.addedSteps.push(stepId);
+      const btn = document.getElementById(`prep-btn-${stepId}`);
+      if (btn) {
+        btn.classList.add('border-emerald-500', 'bg-emerald-500/20', 'text-emerald-300');
+      }
+      updateFlaskAppearance();
+    }
+
+    function resetCurrentTitration(clearAllSteps = false) {
+      titState.dispensedVol = 0.00;
+      if (clearAllSteps) {
+        titState.addedSteps = [];
+        document.querySelectorAll('#titPrepButtons button').forEach(b => {
+          b.classList.remove('border-emerald-500', 'bg-emerald-500/20', 'text-emerald-300');
+        });
+      }
+      document.getElementById('buretteReadingText').textContent = '0.00';
+      document.getElementById('buretteLiquid').style.height = '100%';
+      updateFlaskAppearance();
+    }
+
+    function updateFlaskAppearance() {
+      const cfg = titrationConfigs[currentTitType];
+      const liq = document.getElementById('conicalLiquid');
+      const lbl = document.getElementById('flaskColorLabel');
+
+      if (!titState.addedSteps.includes('sample')) {
+        liq.setAttribute('fill', '#94a3b8');
+        liq.setAttribute('fill-opacity', '0.12');
+        lbl.textContent = 'Empty Conical Flask';
+        return;
+      }
+
+      if (!titState.addedSteps.includes('indicator')) {
+        liq.setAttribute('fill', '#e2e8f0');
+        liq.setAttribute('fill-opacity', '0.35');
+        lbl.textContent = 'Sample in Flask (No Indicator)';
+        return;
+      }
+
+      // Add slight ±0.05 mL natural replicate jitter per trial
+      const trialJitter = (titState.replicates.length % 3 - 1) * 0.05;
+      const target = +(titState.trueEndpointVol + trialJitter).toFixed(2);
+      const diff = +(titState.dispensedVol - target).toFixed(2);
+
+      if (diff < -0.02) {
+        liq.setAttribute('fill', cfg.colors.base);
+        liq.setAttribute('fill-opacity', '1');
+        lbl.textContent = currentTitType === 'alkalinity' ? 'Yellow (Before End Point)'
+          : currentTitType === 'zinc' ? 'Wine Red / Violet (Zn-EBT)'
+          : 'Colorless (Before End Point)';
+      } else if (diff >= -0.02 && diff <= 0.12) {
+        liq.setAttribute('fill', cfg.colors.endpoint);
+        liq.setAttribute('fill-opacity', '1');
+        lbl.innerHTML = `<span class="text-emerald-400 font-bold">END POINT REACHED!</span>`;
+      } else {
+        liq.setAttribute('fill', cfg.colors.overshoot);
+        liq.setAttribute('fill-opacity', '1');
+        lbl.innerHTML = currentTitType === 'zinc'
+          ? `<span class="text-blue-400 font-bold">Full Blue (Past End Point)</span>`
+          : `<span class="text-rose-400 font-bold">OVERSHOT END POINT!</span>`;
+      }
+    }
+
+    function dispenseTitrant(amount) {
+      const cfg = titrationConfigs[currentTitType];
+      const requiredIds = cfg.prepSteps.map(s => s.id);
+      const missing = requiredIds.filter(id => !titState.addedSteps.includes(id));
+
+      if (missing.length > 0) {
+        showToast(`Cannot titrate yet! Missing: ${missing.join(', ')} in conical flask.`, 'error');
+        logExamPenalty(`Started titration before adding ${missing.join(' & ')}`, 5);
+        return;
+      }
+
+      if (titState.dispensedVol + amount > 50) {
+        showToast('Burette empty (50.00 mL max)!', 'warn');
+        return;
+      }
+
+      titState.dispensedVol = +(titState.dispensedVol + amount).toFixed(2);
+      document.getElementById('buretteReadingText').textContent = titState.dispensedVol.toFixed(2);
+      const pct = Math.max(0, 100 - (titState.dispensedVol / 50) * 100);
+      document.getElementById('buretteLiquid').style.height = `${pct}%`;
+
+      // Animate falling drop
+      const drop = document.getElementById('fallingDrop');
+      drop.classList.remove('hidden', 'drop-anim');
+      void drop.offsetWidth;
+      drop.classList.add('drop-anim');
+
+      updateFlaskAppearance();
+    }
+
+    function swirlFlask() {
+      const wrap = document.getElementById('flaskWrapper');
+      wrap.classList.remove('animate-swirl');
+      void wrap.offsetWidth;
+      wrap.classList.add('animate-swirl');
+    }
+
+    function recordReplicateRun() {
+      if (titState.dispensedVol <= 0) {
+        showToast('Dispense titrant to reach the endpoint before recording!', 'warn');
+        return;
+      }
+      if (titState.replicates.length >= 3) {
+        titState.replicates.shift();
+      }
+      titState.replicates.push(titState.dispensedVol);
+      document.getElementById('calcTitVol').value = titState.dispensedVol.toFixed(2);
+      renderReplicates();
+      showToast(`Recorded Trial #${titState.replicates.length}: ${titState.dispensedVol.toFixed(2)} mL`, 'success');
+    }
+
+    function clearReplicates() {
+      titState.replicates = [];
+      renderReplicates();
+    }
+
+    function renderReplicates() {
+      const slots = document.getElementById('replicateSlots');
+      document.getElementById('trialCounter').textContent = Math.min(3, titState.replicates.length + 1);
+      slots.innerHTML = [0, 1, 2].map(i => {
+        const val = titState.replicates[i];
+        return `<div class="p-2 rounded-lg bg-white/60 dark:bg-lab-950 border ${val !== undefined ? 'border-cyan-500/50 text-cyan-300 font-bold' : 'border-slate-300 dark:border-slate-800 text-slate-400'}">
+          Trial ${i + 1}: ${val !== undefined ? val.toFixed(2) + ' mL' : '--'}
+        </div>`;
+      }).join('');
+    }
+
+    function gradeTitrationSheet() {
+      const cfg = titrationConfigs[currentTitType];
+      const uVol = parseFloat(document.getElementById('calcTitVol').value);
+      const uCorr = parseFloat(document.getElementById('calcCorrVol').value);
+      const uAmt = parseFloat(document.getElementById('calcAmountInput').value);
+      const uConc = parseFloat(document.getElementById('calcFinalConcInput').value);
+
+      if (isNaN(uVol) || isNaN(uCorr) || isNaN(uAmt) || isNaN(uConc)) {
+        showToast('Please complete all 4 calculation fields in the Lab Report.', 'warn');
+        return;
+      }
+
+      const trueVol = titState.trueEndpointVol;
+      const trueCorr = +(trueVol * titState.fFactor).toFixed(4);
+      const isWater = currentTitType === 'acidity' || currentTitType === 'alkalinity';
+      const trueAmt = isWater
+        ? +(trueCorr * 5).toFixed(3) // mg CaCO3
+        : +(trueCorr * cfg.F).toFixed(5); // g
+      const trueConc = isWater
+        ? +((trueCorr * 5 * 1000) / 10).toFixed(2) // ppm
+        : +((trueCorr * cfg.F * 1000) / 10).toFixed(3); // g/L
+
+      const volOk = Math.abs(uVol - trueVol) <= 0.20;
+      const corrOk = Math.abs(uCorr - (uVol * titState.fFactor)) <= 0.05;
+      const concOk = Math.abs(uConc - trueConc) / trueConc <= 0.04;
+
+      // Check optional Mean & SD if >= 2 replicates exist
+      let statsNote = '';
+      if (titState.replicates.length >= 2) {
+        const n = titState.replicates.length;
+        const mean = titState.replicates.reduce((a, b) => a + b, 0) / n;
+        const variance = titState.replicates.reduce((acc, x) => acc + Math.pow(x - mean, 2), 0) / (n - 1);
+        const sd = Math.sqrt(variance);
+        const uMean = parseFloat(document.getElementById('calcMeanInput').value);
+        const uSd = parseFloat(document.getElementById('calcSdInput').value);
+        if (!isNaN(uMean) && !isNaN(uSd)) {
+          const statsOk = Math.abs(uMean - mean) <= 0.05 && Math.abs(uSd - sd) <= 0.03;
+          statsNote = statsOk
+            ? ` | Mean & SD ✓ (${mean.toFixed(2)} ± ${sd.toFixed(3)})`
+            : ` | True Mean=${mean.toFixed(2)}, SD=${sd.toFixed(3)}`;
+        }
+      }
+
+      const fb = document.getElementById('titGradeFeedback');
+      if (volOk && corrOk && concOk) {
+        titState.examSheetGraded = true;
+        fb.innerHTML = `<span class="text-emerald-400 font-bold">✓ PASSED!</span> True EP = ${trueVol.toFixed(2)} mL, Conc = ${trueConc} ${cfg.unit}${statsNote}`;
+        showToast('Titration & analytical report verified!', 'success');
+      } else {
+        fb.innerHTML = `<span class="text-rose-400 font-bold">✗ Discrepancy:</span> True EP = ${trueVol.toFixed(2)} mL, Corr = ${(trueVol * titState.fFactor).toFixed(2)} mL, Final = ${trueConc} ${cfg.unit}${statsNote}`;
+      }
+    }
+
+    // =========================================================================
+    // MODULE 4: SPOTTERS & USP MONOGRAPH QUIZ (LAB 7 FORMATIVE EXAM)
+    // =========================================================================
+    let monoTargetVolume = 500;
+    function randomizeMonograph(forcedVol = null) {
+      const vols = [250, 500, 1000];
+      monoTargetVolume = forcedVol || vols[Math.floor(Math.random() * vols.length)];
+      document.getElementById('monoTargetVol').textContent = monoTargetVolume;
+      document.querySelectorAll('.monoVolSpan').forEach(el => el.textContent = monoTargetVolume);
+      document.getElementById('monoNaohGrams').value = '';
+      document.getElementById('monoHclMl').value = '';
+      document.getElementById('monoEdtaReason').value = '';
+      document.getElementById('monoFeedback').textContent = '';
+    }
+
+    function gradeSpotters() {
+      const g1 = document.getElementById('ghs-q1').value === 'acute';
+      const g2 = document.getElementById('ghs-q2').value === 'health';
+      const g3 = document.getElementById('ghs-q3').value === 'env';
+      const s1 = document.getElementById('std-q1').value === '1';
+      const s2 = document.getElementById('std-q2').value === '2';
+      const s3 = document.getElementById('std-q3').value === '1';
+      const s4 = document.getElementById('std-q4').value === '2';
+
+      const score = [g1, g2, g3, s1, s2, s3, s4].filter(Boolean).length;
+      const fb = document.getElementById('spotterFeedback');
+      if (score === 7) {
+        fb.innerHTML = `<span class="text-emerald-400 font-bold">✓ 7/7 Perfect!</span> All GHS symbols and 1°/2° standards identified.`;
+        showToast('All Spotters & Standards correct!', 'success');
+      } else {
+        fb.innerHTML = `<span class="text-amber-400 font-bold">${score}/7 Correct.</span> Hint: Skull=Acute Toxicity, Silhouette=Serious Health Hazard, Tree/Fish=Environment; KHP & Anhydrous Na₂CO₃ are Primary (1°), EDTA & NaOH/HCl are Secondary (2°).`;
+      }
+    }
+
+    function gradeMonograph() {
+      const expectedNaohG = 0.5 * 40 * (monoTargetVolume / 1000); // 10 g for 500 mL
+      const expectedHclMl = (0.5 * monoTargetVolume) / 10; // 25 mL for 500 mL
+
+      const uNaoh = parseFloat(document.getElementById('monoNaohGrams').value);
+      const uHcl = parseFloat(document.getElementById('monoHclMl').value);
+      const uEdta = document.getElementById('monoEdtaReason').value;
+
+      const ok1 = !isNaN(uNaoh) && Math.abs(uNaoh - expectedNaohG) <= 0.1;
+      const ok2 = !isNaN(uHcl) && Math.abs(uHcl - expectedHclMl) <= 0.2;
+      const ok3 = uEdta === 'impurities';
+
+      const fb = document.getElementById('monoFeedback');
+      if (ok1 && ok2 && ok3) {
+        fb.innerHTML = `<span class="text-emerald-400 font-bold">✓ 3/3 Correct!</span> NaOH = ${expectedNaohG} g, Stock HCl = ${expectedHclMl} mL.`;
+        showToast('USP Monograph calculations verified!', 'success');
+      } else {
+        fb.innerHTML = `<span class="text-rose-400 font-bold">Check Answers:</span> NaOH = ${expectedNaohG} g; 10M HCl = ${expectedHclMl} mL; EDTA has industrial synthesis impurities.`;
+      }
+    }
+
+    // =========================================================================
+    // PRACTICAL EXAM MODE ENGINE
+    // =========================================================================
+    function setAppMode(mode) {
+      appMode = mode;
+      const btnP = document.getElementById('btnModePractice');
+      const btnE = document.getElementById('btnModeExam');
+
+      if (mode === 'practice') {
+        clearInterval(examTimerInterval);
+        document.getElementById('examBanner').classList.add('hidden');
+        document.getElementById('examNav').classList.add('hidden');
+        document.getElementById('practiceNav').classList.remove('hidden');
+        document.getElementById('titrationSelectorBar').classList.remove('hidden');
+        document.querySelectorAll('.practice-only').forEach(el => el.classList.remove('hidden'));
+
+        btnP.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-cyan-600 text-white shadow';
+        btnE.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-cyan-400';
+      } else {
+        startPracticalExam();
+      }
+    }
+
+    function startPracticalExam() {
+      appMode = 'exam';
+      examPenalties = [];
+      examSecondsLeft = 25 * 60;
+      document.getElementById('examPenaltyCount').textContent = '0';
+      document.getElementById('examPenaltyPts').textContent = '0';
+      document.getElementById('examSheetId').textContent = Math.floor(100 + Math.random() * 899);
+
+      document.getElementById('examBanner').classList.remove('hidden');
+      document.getElementById('examNav').classList.remove('hidden');
+      document.getElementById('practiceNav').classList.add('hidden');
+      document.getElementById('titrationSelectorBar').classList.add('hidden');
+      document.querySelectorAll('.practice-only').forEach(el => el.classList.add('hidden'));
+
+      document.getElementById('btnModeExam').className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-rose-600 text-white shadow';
+      document.getElementById('btnModePractice').className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-300';
+
+      // Randomize 3 exam stations:
+      // Part 1: Buffer Prep (Mod 1 Part B)
+      switchMod1Sub('partB');
+      generateBufferTask();
+
+      // Part 2: Random Titration Assay (Mod 3)
+      const titTypes = ['acidity', 'alkalinity', 'hcl', 'zinc'];
+      const chosenTit = titTypes[Math.floor(Math.random() * titTypes.length)];
+      loadTitration(chosenTit, true);
+
+      // Part 3: Monograph & Spotters (Mod 4)
+      randomizeMonograph();
+      ['ghs-q1', 'ghs-q2', 'ghs-q3', 'std-q1', 'std-q2', 'std-q3', 'std-q4'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+
+      switchModule('mod1');
+      showToast('Practical Exam Started! Complete Part 1 (Buffer), Part 2 (Titration), and Part 3 (Monograph/Spotters).', 'info');
+
+      clearInterval(examTimerInterval);
+      examTimerInterval = setInterval(() => {
+        examSecondsLeft--;
+        const mins = String(Math.floor(examSecondsLeft / 60)).padStart(2, '0');
+        const secs = String(examSecondsLeft % 60).padStart(2, '0');
+        document.getElementById('examTimerDisplay').textContent = `${mins}:${secs}`;
+        if (examSecondsLeft <= 0) {
+          clearInterval(examTimerInterval);
+          submitPracticalExam();
+        }
+      }, 1000);
+    }
+
+    function submitPracticalExam() {
+      clearInterval(examTimerInterval);
+
+      // Score Part 1: Buffer Prep (30 pts)
+      let p1Score = 0;
+      const salt = parseFloat(document.getElementById('bufSaltInput').value);
+      const acid = parseFloat(document.getElementById('bufAcidInput').value);
+      if (!isNaN(salt) && !isNaN(acid) && salt > 0 && acid > 0) {
+        const realPh = 4.7 + Math.log10(salt / acid);
+        if (Math.abs(realPh - currentBufTask.targetPh) <= 0.1) p1Score += 20;
+        if (selectedBufTool === 'burette') p1Score += 10;
+      }
+
+      // Score Part 2: Titration Assay (45 pts)
+      let p2Score = 0;
+      const cfg = titrationConfigs[currentTitType];
+      const uVol = parseFloat(document.getElementById('calcTitVol').value);
+      const uCorr = parseFloat(document.getElementById('calcCorrVol').value);
+      const uConc = parseFloat(document.getElementById('calcFinalConcInput').value);
+      const trueVol = titState.trueEndpointVol;
+      const isWater = currentTitType === 'acidity' || currentTitType === 'alkalinity';
+      const trueConc = isWater
+        ? ((trueVol * titState.fFactor * 5 * 1000) / 10)
+        : ((trueVol * titState.fFactor * cfg.F * 1000) / 10);
+
+      if (!isNaN(uVol) && Math.abs(uVol - trueVol) <= 0.25) p2Score += 15;
+      if (!isNaN(uCorr) && Math.abs(uCorr - (trueVol * titState.fFactor)) <= 0.25) p2Score += 10;
+      if (!isNaN(uConc) && Math.abs(uConc - trueConc) / trueConc <= 0.05) p2Score += 20;
+
+      // Score Part 3: Monograph & Spotters (25 pts)
+      let p3Score = 0;
+      const expectedNaohG = 0.5 * 40 * (monoTargetVolume / 1000);
+      const expectedHclMl = (0.5 * monoTargetVolume) / 10;
+      if (Math.abs(parseFloat(document.getElementById('monoNaohGrams').value) - expectedNaohG) <= 0.1) p3Score += 6;
+      if (Math.abs(parseFloat(document.getElementById('monoHclMl').value) - expectedHclMl) <= 0.2) p3Score += 6;
+      if (document.getElementById('monoEdtaReason').value === 'impurities') p3Score += 4;
+      if (document.getElementById('ghs-q1').value === 'acute') p3Score += 3;
+      if (document.getElementById('ghs-q2').value === 'health') p3Score += 3;
+      if (document.getElementById('std-q2').value === '2') p3Score += 3;
+
+      const penaltyPts = examPenalties.reduce((acc, p) => acc + p.pts, 0);
+      const rawTotal = p1Score + p2Score + p3Score;
+      const finalScore = Math.max(0, rawTotal - penaltyPts);
+
+      document.getElementById('finalExamScoreBig').textContent = `${finalScore} / 100`;
+      document.getElementById('finalExamGradeLetter').textContent =
+        finalScore >= 85 ? 'EXCELLENT (DISTINCTION)' :
+        finalScore >= 70 ? 'GOOD (PASS)' :
+        finalScore >= 50 ? 'SATISFACTORY' : 'NEEDS MORE BENCH PRACTICE';
+
+      const penaltyListHtml = examPenalties.length > 0
+        ? examPenalties.map(p => `<li class="text-rose-400">• ${p.reason} (-${p.pts} pts)</li>`).join('')
+        : '<li class="text-emerald-400">• Zero procedural errors! Clean analytical technique.</li>';
+
+      document.getElementById('examBreakdownBody').innerHTML = `
+        <div class="p-3 rounded-xl bg-lab-900 border border-slate-700 space-y-1">
+          <div class="font-bold text-cyan-400">Part 1 — Acetate Buffer Prep (pH ${currentBufTask.targetPh.toFixed(1)}): ${p1Score} / 30 pts</div>
+          <div class="text-slate-300">Worked Solution: Salt = ${currentBufTask.saltMl} mL (0.2M CH₃COONa), Acid = ${currentBufTask.acidMl} mL (0.2M CH₃COOH) via Burette.</div>
+        </div>
+        <div class="p-3 rounded-xl bg-lab-900 border border-slate-700 space-y-1">
+          <div class="font-bold text-emerald-400">Part 2 — ${cfg.title}: ${p2Score} / 45 pts</div>
+          <div class="text-slate-300">Worked Solution: True End Point = ${trueVol.toFixed(2)} mL | f = ${titState.fFactor} | Corrected Vol = ${(trueVol * titState.fFactor).toFixed(3)} mL | Final Conc = ${trueConc.toFixed(2)} ${cfg.unit}.</div>
+        </div>
+        <div class="p-3 rounded-xl bg-lab-900 border border-slate-700 space-y-1">
+          <div class="font-bold text-purple-400">Part 3 — USP Monograph & Spotters: ${p3Score} / 25 pts</div>
+          <div class="text-slate-300">Worked Solution: ${expectedNaohG} g NaOH, ${expectedHclMl} mL of 10M HCl for ${monoTargetVolume} mL; EDTA is 2° standard due to synthesis impurities.</div>
+        </div>
+        <div class="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 space-y-1">
+          <div class="font-bold text-rose-300">Procedural Penalties Deducted: -${penaltyPts} pts</div>
+          <ul class="space-y-0.5">${penaltyListHtml}</ul>
+        </div>
+      `;
+
+      document.getElementById('examResultModal').classList.remove('hidden');
+    }
+
+    function closeExamResultAndPractice() {
+      document.getElementById('examResultModal').classList.add('hidden');
+      setAppMode('practice');
+    }
+
+    // =========================================================================
+    // INITIALIZE ON WINDOW LOAD
+    // =========================================================================
+    window.addEventListener('resize', drawCalibrationCanvas);
+    window.onload = function () {
+      generateSolutionTask(0);
+      generateBufferTask(0);
+      resetSpecLab();
+      loadTitration('acidity', true);
+      randomizeMonograph(500);
+    };
+  </script>
+</body>
+</html>
